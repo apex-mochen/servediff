@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.4.116
+
+`repeats` was the last command that read a non-log as a run:
+
+```text
+$ servediff repeats env.json
+env.json: 11 line(s), 0 shape(s) repeated 2+ time(s), 0 line(s) in them
+$ echo $?
+0
+```
+
+An env snapshot is a package list; graded as a log it is a run that printed eleven lines and
+repeated nothing. `series` read it the same way and then blamed the file for "no configuration
+lines recognised". Both name it now, as `show` and `audit` already did:
+
+```text
+$ servediff repeats env.json
+repeats: env.json is a servediff env snapshot, not a server log: there are no repeated log
+lines in it — `servediff diff a.json b.json` compares two snapshots
+$ echo $?
+2
+```
+
+The reverse direction, in `diff`:
+
+```text
+$ servediff diff today.log --against yesterday.log
+diff: yesterday.log is a server log, not a facts file: the facts file is what
+`servediff show --json <log>` writes; to compare two logs,
+`servediff diff <older.log> <newer.log>`
+```
+
+0.4.115 answered the same input with `not JSON: Expecting value: line 1 column 1 (char 0)`,
+which reads like a damaged file rather than the comparison written the other way round.
+A facts file that really is truncated keeps that message.
+
+254 tests: one parameterised case per command for an env snapshot (`show`, `audit`, `repeats`,
+`series`), and both `--against` cases — a log, and broken JSON.
 ## 0.4.115
 
 0.4.114 stopped `diff` from comparing a log with a facts file. Two more commands read a log and

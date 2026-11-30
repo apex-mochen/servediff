@@ -2297,15 +2297,16 @@ def test_a_bzip2_facts_file_is_named_not_called_bad_json(tmp_path, capsys):
     assert "not JSON" not in err
 
 
-def test_a_log_passed_to_against_is_still_reported_as_not_json(tmp_path, capsys):
+def test_a_log_passed_to_against_is_named_as_a_log(tmp_path, capsys):
     # The guard for the old message: unwrapping a container must not turn a plain log
-    # given as --against into something the tool tries harder to parse.
+    # given as --against into something the tool tries harder to parse. 0.4.116 names the
+    # file as a log instead of reporting the JSON parser's first complaint.
     good = tmp_path / "good.log"
     good.write_text(FALLBACK_STARTUP, encoding="utf-8")
     other = tmp_path / "other.log"
     other.write_text(FAILED_STARTUP, encoding="utf-8")
     assert servediff.main(["diff", str(good), "--against", str(other)]) == 2
-    assert "not JSON" in capsys.readouterr().err
+    assert "is a server log, not a facts file" in capsys.readouterr().err
 
 
 def test_a_file_that_is_not_a_facts_file_is_an_input_error(tmp_path, capsys):
@@ -3695,3 +3696,42 @@ def test_every_command_that_takes_a_log_refuses_a_facts_file(tmp_path, capsys, a
     assert servediff.main(filled) == 2
     err = capsys.readouterr().err.lower()
     assert "facts" in err and "not a server log" in err
+
+@pytest.mark.parametrize("argv", [
+    ["show", "SNAP"],
+    ["audit", "SNAP"],
+    ["repeats", "SNAP"],
+    ["series", "LOG", "SNAP", "LOG"],
+])
+def test_every_command_that_takes_a_log_refuses_an_env_snapshot(tmp_path, capsys, argv):
+    """`repeats env.json` answered `11 line(s), 0 shape(s) repeated 2+ time(s)`, exit 0.
+
+    An env snapshot read as a log is a package list graded as a quiet run; `series` blamed it
+    for "no configuration lines recognised". The other three already named it (0.4.105).
+    """
+    log = tmp_path / "today.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    snap = tmp_path / "env.json"
+    snap.write_text('{"schema": "servediff-env/v1", "python": "3.12.9", "executable": "py",'
+                    ' "packages": {}}')
+
+    filled = [str(log) if a == "LOG" else str(snap) if a == "SNAP" else a for a in argv]
+    assert servediff.main(filled) == 2
+    err = capsys.readouterr().err
+    assert "is a servediff env snapshot, not a server log" in err
+    assert "no vLLM or SGLang configuration lines recognised" not in err
+
+
+def test_a_broken_facts_file_keeps_the_parsers_own_words(tmp_path, capsys):
+    """The log sentence must not swallow a file that really is damaged JSON.
+
+    Naming a log is a courtesy; a truncated facts file is still "not JSON, and here is where".
+    """
+    older = tmp_path / "older.log"
+    older.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    broken = tmp_path / "facts.json"
+    broken.write_text('{"half": ', encoding="utf-8")
+    assert servediff.main(["diff", str(older), "--against", str(broken)]) == 2
+    err = capsys.readouterr().err
+    assert "not JSON" in err
+    assert "is a server log" not in err

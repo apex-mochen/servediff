@@ -1217,6 +1217,13 @@ def _facts_from_json(path: Path) -> dict[str, Fact] | None:
     try:
         loaded = json.loads(data.decode("utf-8"))
     except ValueError as exc:
+        if _looks_like_a_server_log(data):
+            # `--against run.log` answered `not JSON: Expecting value: line 1 column 1`, which
+            # reads like a corrupt file rather than the other side's log on the wrong side.
+            print(f"diff: {path} is a server log, not a facts file: the facts file is what "
+                  f"`servediff show --json <log>` writes; to compare two logs, "
+                  f"`servediff diff <older.log> <newer.log>`", file=sys.stderr)
+            return None
         print(f"diff: {path}: not JSON: {exc}", file=sys.stderr)
         return None
     if not isinstance(loaded, dict) or not loaded:
@@ -1267,6 +1274,22 @@ def _looks_like_a_facts_file(text: str) -> bool:
         return False
     return all(isinstance(entry, dict)
                and ("values" in entry or "value" in entry) for entry in document.values())
+
+
+def _looks_like_a_server_log(data: bytes) -> bool:
+    """True when a file handed to `--against` is one of the logs that side is meant to hold.
+
+    `--against` reads facts; given a log it used to answer `not JSON: Expecting value: line 1
+    column 1 (char 0)`, which a reader takes for a damaged file rather than for the comparison
+    written the other way round.
+    """
+    try:
+        text = data.decode("utf-8", "replace")
+    except (LookupError, ValueError):
+        return False
+    if envsnap.is_snapshot(text):
+        return False
+    return bool(parse(text)["facts"])
 
 
 
@@ -2581,6 +2604,13 @@ def _run(argv=None) -> int:
                       " a column of this table would be a document, not a run — pass the log"
                       " the facts were read from", file=sys.stderr)
                 return 2
+            if envsnap.is_snapshot(one_text):
+                # This used to reach the "no configuration lines recognised" branch, which
+                # blamed the snapshot for not being a log it never claimed to be.
+                print(f"series: {_label(path)} is a servediff env snapshot, not a server log:"
+                      " a column of this table would be a package list, not a run — compare"
+                      " two snapshots with `servediff diff a.json b.json`", file=sys.stderr)
+                return 2
         parsed_list = [parse(one_text) for one_text in texts]
         for path, parsed in zip(args.logs, parsed_list):
             if not parsed["facts"]:
@@ -2680,6 +2710,13 @@ def _run(argv=None) -> int:
                 print(f"repeats: {_label(path)} is a servediff recorded facts, not a server log:"
                       " there are no repeated log lines in it — pass the log the facts were"
                       " read from", file=sys.stderr)
+                return 2
+            if envsnap.is_snapshot(text):
+                # An env snapshot answered `11 line(s), 0 shape(s) repeated 2+ time(s)`, exit 0:
+                # a package list graded as a quiet run.
+                print(f"repeats: {_label(path)} is a servediff env snapshot, not a server log:"
+                      " there are no repeated log lines in it — `servediff diff a.json b.json`"
+                      " compares two snapshots", file=sys.stderr)
                 return 2
             lines, found, block = repeatsmod.report(Path(_label(path)), text,
                                                     min_count=args.min_count, top=args.top)
