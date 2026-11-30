@@ -1,7 +1,7 @@
 """Every rule in the table must match a line somewhere.
 
-`servediff.cli.LINE_RULES` is 199 (pattern, emit) pairs. The corpus in `tests/fixtures`
-exercises 185 of them; the remaining 14 were written for error messages no paste in that
+`servediff.cli.LINE_RULES` is 201 (pattern, emit) pairs. The corpus in `tests/fixtures`
+exercises 186 of them; the remaining 15 were written for error messages no paste in that
 corpus happens to contain. That is the failure mode a rule table has: a rule that never
 fires looks exactly like a rule that works, it just answers "no fact" on every log, and no
 command tells you which one it is.
@@ -56,7 +56,11 @@ SYNTHETIC = {
         "with more than one GPU",
         {"worker.mp_method": "spawn"},
     ),
-    158: (
+    199: (
+        "[2026-11-30 12:00:19] Capture cuda graph end. Time elapsed: 15.02 s. "
+        "mem usage=0.72 GB. avail mem=17.61 GB.",
+        {"cuda_graph.capture_s": 15.02},
+    ),    158: (
         "Using Eagle3 auxiliary layers from config: 3",
         {"spec_decode.eagle_layers": "Eagle3: 3"},
     ),

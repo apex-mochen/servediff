@@ -785,6 +785,19 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     (re.compile(r"Disable prefill CUDA graph because"), lambda m: [("cuda_graph.prefill", "disabled")]),
     (re.compile(r"The server is fired up and ready to roll"), lambda m: [("startup", "ready")]),
     (re.compile(r"KV Cache is allocated\. dtype: (\S+?),"), lambda m: [("kv_cache.dtype", m[1])]),
+    # SGLang states its capacity in one INFO line instead of vLLM's three, and states it
+    # after the memory pool exists — none of the numbers are in `server_args`, so a diff of
+    # two SGLang runs used to show which flags moved and nothing about what the run got.
+    # Only the token count is taken from that line: the `max_running_requests=` beside it is
+    # already covered where it matters by the mamba-cache rule above, whose value carries
+    # the cap that produced it ("12 (capped by mamba cache: 63 slots, 5 per request)"); a
+    # second bare number next to that string would be a worse fact, not a newer one.
+    # The trailing `=` keeps the newer `max_total_num_tokens_swa=` and
+    # `max_total_num_tokens_window=` lines from being read as the pool size.
+    (re.compile(r"max_total_num_tokens=(\d+)"), lambda m: [("kv_cache.tokens", int(m[1]))]),
+
+    (re.compile(r"Capture cuda graph end\. Time elapsed: ([\d.]+) s"),
+     lambda m: [("cuda_graph.capture_s", float(m[1]))]),
     # SGLang prints the exact launch command, including the flags it defaulted.
     (re.compile(r"sgl start command: (.+)$"), lambda m: [("server.command", m[1].strip())]),
 ]

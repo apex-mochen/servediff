@@ -1517,6 +1517,50 @@ def test_sglang_startup_failure_is_recorded():
     assert f["startup"].value == "failed"
     assert f["startup.error"].value.startswith("AttributeError:")
 
+# SGLang prints its capacity in one INFO line, after the memory pool exists and outside
+# `server_args` (sgl_source: srt/managers/scheduler.py, the
+# `max_total_num_tokens=..., max_running_requests=..., context_len=...` message). Every
+# number that answers "what did this run actually get" lives there and nowhere else, so a
+# completed SGLang startup used to report flags plus `startup ready` and nothing else.
+SGLANG_CAPACITY_LOG = """\
+[2026-11-30 12:00:03] max_total_num_tokens=262144, chunked_prefill_size=8192, \
+max_prefill_tokens=16384, max_running_requests=256, context_len=32768, available_gpu_mem=18.42 GB
+[2026-11-30 12:00:04] Capture cuda graph begin. This can take up to several minutes.
+[2026-11-30 12:00:19] Capture cuda graph end. Time elapsed: 15.02 s. mem usage=0.72 GB. avail mem=17.61 GB.
+[2026-11-30 12:00:20] The server is fired up and ready to roll!
+"""
+
+
+def test_sglang_capacity_is_read_from_the_pool_line():
+    f = servediff.parse(SGLANG_CAPACITY_LOG)["facts"]
+    assert f["kv_cache.tokens"].value == 262144
+    assert f["cuda_graph.capture_s"].value == 15.02
+    assert f["startup"].value == "ready"
+
+
+def test_a_real_sglang_pool_line_gives_the_token_count():
+    # sglang-43741.log is a pasted report, not a synthetic one: it prints
+    # `max_total_num_tokens=456512, ...` and nothing else in the log states capacity.
+    f = facts("sglang-2026-10/sglang-43741.log")
+    assert f["kv_cache.tokens"].value == 456512
+
+
+def test_sglang_suffix_variants_do_not_pass_as_the_plain_numbers():
+    # Newer SGLang prints `max_total_num_tokens_swa=` and
+    # `max_running_requests_under_SLO=` next to the plain forms; the sliding-window and
+    # SLO numbers are different measurements and must not overwrite the pool facts.
+    log = ("[2026-11-30 12:00:03] max_total_num_tokens=100000, max_total_num_tokens_swa=4096, "
+           "max_total_num_tokens_window=2048, max_running_requests=64, "
+           "max_running_requests_under_SLO=8\n")
+    f = servediff.parse(log)["facts"]
+    assert f["kv_cache.tokens"].value == 100000
+
+
+def test_sglang_capacity_line_does_not_make_a_vllm_log_look_sglang():
+    log = "[2026-11-30 12:00:03] max_total_num_tokens=262144, max_running_requests=256\n"
+    f = servediff.parse(log)["facts"]
+    assert "engine" not in f or f["engine"].value != "sglang"
+
 
 def test_cli_version_flag():
     out = subprocess.run([sys.executable, "-m", "servediff", "--version"],
