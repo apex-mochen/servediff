@@ -40,7 +40,7 @@ def test_no_version_is_documented_twice():
 def test_the_release_policy_is_written_where_a_releaser_looks():
     # The policy's value is that it is read before tagging, not after. Both triggers and the
     # seven-day rule have to survive an edit, or the file is decoration.
-    policy = (REPO / "docs" / "releasing.md").read_text(encoding="utf-8")
+    policy = (REPO / "RELEASING.md").read_text(encoding="utf-8")
     assert "capability lands" in policy or "A capability lands" in policy
     assert "seven days" in policy
     assert "Do not ship" in policy
