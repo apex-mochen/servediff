@@ -911,6 +911,11 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   `diff <dir> --against facts.json` name the directory and exit 2 since 0.4.111 —
   [writeups/empty-corpus-passes-the-gate.md](https://github.com/apex-mochen/servediff/blob/main/writeups/empty-corpus-passes-the-gate.md)
   shows the green result that measured nothing, and the CI step it broke first.
+- A rule that never fires looks exactly like a rule that works: both answer "no fact"
+  on every log you have. Of the 199 rules in the table, 185 fire somewhere in the 71-log
+  corpus and 14 do not —
+  [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
+  names them, and `tools/rule_coverage.py` prints the zero-hit positions.
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
   error string it is about.
