@@ -1430,6 +1430,40 @@ def _startup_warnings(side: str, parsed: dict) -> list[str]:
             " about how it was configured — that row is compared as a fact, not read as a reason"]
 
 
+_STARTUP_STAGES: list[tuple[tuple[str, ...], str]] = [
+    (("model_loading.seconds", "model_loading.gib"), "model loading"),
+    (("compile.graph_s", "compile.total_s"), "torch.compile"),
+    (("kv_cache.tokens", "kv_cache.memory_gib"), "KV cache allocation"),
+    (("cuda_graph.captures", "cuda_graph.capture_s"), "CUDA graph capture"),
+]
+
+
+def stage_notes(parsed: dict) -> list[str]:
+    """Say where the file ends when a later startup stage never printed.
+
+    A startup log cut before KV allocation lists nine ordinary facts, prints no error, and
+    looks healthy; the missing `kv_cache.*` is exactly the question "did it reach
+    allocation?", and silence read as completeness is how a truncated file answers it wrong.
+    """
+    facts = parsed["facts"]
+    if "startup" in facts:
+        return []
+    reached = None
+    missing = None
+    for keys, name in _STARTUP_STAGES:
+        if any(key in facts for key in keys):
+            reached = name
+        elif reached is not None and missing is None:
+            missing = name
+    if reached is None or missing is None:
+        return []
+    last = max((line for fact in facts.values() for line, _ in fact.evidence
+                if isinstance(line, int)), default=None)
+    where = f" at line {last}" if last is not None else ""
+    return [f"the log stops after {reached}{where}: no line for {missing} — a startup that"
+            " ends here says nothing about what came after it"]
+
+
 def stall_notes(parsed: dict) -> list[str]:
     """Multiply the two numbers a stalled startup prints, because nobody does it.
 
@@ -2826,7 +2860,7 @@ def _run(argv=None) -> int:
         elif args.markdown:
             print(_render_show_markdown(label=_label(args.log), engine=parsed["engine"],
                                         facts=parsed["facts"],
-                                        notes=config_notes(parsed) + stall_notes(parsed),
+                                        notes=config_notes(parsed) + stall_notes(parsed) + stage_notes(parsed),
                                         evidence=args.evidence))
         else:
             for key, fact in sorted(parsed["facts"].items()):
@@ -2838,7 +2872,7 @@ def _run(argv=None) -> int:
                     # 3 000 out of a 100 MB file by hand is where that stops happening.
                     for lineno, raw in fact.evidence:
                         print(f"    line {lineno}: {raw}")
-            notes = config_notes(parsed) + stall_notes(parsed)
+            notes = config_notes(parsed) + stall_notes(parsed) + stage_notes(parsed)
             if notes:
                 print()
                 for note in notes:

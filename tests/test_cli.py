@@ -3735,3 +3735,30 @@ def test_a_broken_facts_file_keeps_the_parsers_own_words(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "not JSON" in err
     assert "is a server log" not in err
+
+def test_show_says_where_a_truncated_startup_stops(tmp_path, capsys):
+    """A log cut before KV allocation listed ordinary facts and looked like a healthy run.
+
+    The one question such a file is pasted to answer — did it reach allocation? — was answered
+    by silence, because `show` printed what it had and nothing about the stage that never came.
+    """
+    source = (Path(__file__).parent / "fixtures" / "vllm-forum-2026-07"
+              / "a2-stuck-on-shm-broadcast.log")
+    lines = source.read_text(encoding="utf-8").splitlines()
+    cut = next(i for i, line in enumerate(lines) if "Available KV cache memory" in line)
+    short = tmp_path / "short.log"
+    short.write_text("\n".join(lines[:cut]) + "\n", encoding="utf-8")
+
+    assert servediff.main(["show", str(short)]) == 0
+    out = capsys.readouterr().out
+    assert "the log stops after torch.compile" in out
+    assert "no line for KV cache allocation" in out
+    assert f"at line {cut}" in out
+
+    # A run that reported ready has no "where it stopped" to report.
+    ready = (Path(__file__).parent / "fixtures" / "full-cpu-2026-11"
+             / "vllm-0.34.0rc1-cpu-avx2-qwen3.5.log")
+    assert servediff.main(["show", str(ready)]) == 0
+    out = capsys.readouterr().out
+    assert "the log stops after" not in out
+    assert "startup" in out

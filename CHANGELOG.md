@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.117
+
+A startup log cut off before KV allocation listed its facts and printed no error, so it read as a
+healthy run that simply had less to say:
+
+```text
+$ servediff show short.log
+compile.graph_s                  29.36                                                        line 8
+engine                           vllm                                                         line -
+model_loading.gib                8.29                                                         line 2
+weights.load_s                   1.6                                                          line 1
+```
+
+The question that file is pasted to answer — did it reach allocation? — was answered by silence.
+`show` now says where the file stops:
+
+```text
+note: the log stops after torch.compile at line 11: no line for KV cache allocation — a startup
+that ends here says nothing about what came after it
+```
+
+Four stages are checked in order (model loading, torch.compile, KV cache allocation, CUDA graph
+capture); the note names the last one the log reached and the line the file ends on. A run that
+printed `startup ready` gets no note — there is nothing it stopped short of.
+
+255 tests: one new, covering a truncated fixture (note present, line number asserted) and a full
+log that reached ready (note absent).
 ## 0.4.116
 
 `repeats` was the last command that read a non-log as a run:
