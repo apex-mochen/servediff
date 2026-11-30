@@ -1,21 +1,5 @@
 # Changelog
 
-## Unreleased
-
-SGLang states the size of its memory pool in one INFO line after the pool exists, and that
-number was not read: `show` on a completed SGLang startup listed the flags and `startup ready`
-and nothing about what the run actually got. `kv_cache.tokens` now comes from that line, and
-the CUDA-graph capture time from `Capture cuda graph end. Time elapsed: ...`:
-
-```text
-$ servediff diff sglang-43741.log sglang-41654.log
-kv_cache.tokens                  456512 40000 changed  -91.2%
-```
-
-The `max_running_requests=` beside it is deliberately left unread: where SGLang caps concurrency,
-the existing mamba-cache rule already states that number together with the cap that produced it
-(`12 (capped by mamba cache: 63 slots, 5 per request)`), and a second bare number would be a
-worse fact rather than a newer one.
 ## 0.4.117
 
 A startup log cut off before KV allocation listed its facts and printed no error, so it read as a
