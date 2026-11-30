@@ -314,8 +314,37 @@ rank count.</p>
 <p>One measured case: <a href="https://github.com/vllm-project/vllm/issues/67598">vLLM #67598</a> is a CPU-only,
 <code>world_size=1</code> startup that the reporter experienced as "50 minutes". The log prints the line 49
 times, <code>shm.broadcast_wait_s 2940</code>, and <code>engine.init_s 3004.62</code> — 2 940 s of waiting inside a
-3 005 s init, with the weights (1.55 GiB in 3.99 s) and the first warmup (16.39 s) accounting for
-about 20 s of it. The waits are not the symptom of a slow peer. They are the whole of it.</p>
+3 005 s init. But the waits are not one blank wall: the tool counts <strong>8 other lines inside the
+2 916 s span</strong>, and they split it in two.</p>
+<table>
+<thead>
+<tr>
+<th>phase</th>
+<th>lines</th>
+<th>when</th>
+<th>what the worker logged</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>first quarter</td>
+<td>13 waits</td>
+<td><code>03:21:22</code> → <code>03:33:23</code></td>
+<td>a torch compile-cache load failure (<code>'function' object has no attribute 'finalize_loading'</code>), a fresh AOT save, the 16.39 s profiling/warmup, then KV cache sizing</td>
+</tr>
+<tr>
+<td>last three quarters</td>
+<td>36 waits</td>
+<td><code>03:34:56</code> → <code>04:09:58</code></td>
+<td>nothing at all</td>
+</tr>
+</tbody>
+</table>
+<p>So the first thirteen minutes has a named event inside it and the last thirty-six minutes has none.
+The line measures how long the writer waited; it does not name what the worker was doing. Where a
+wait is preceded by a compile-cache load failure, that failure is the thing to chase. Where it is
+preceded by nothing, the next measurement has to come from outside the log: <code>py-spy dump</code> on the
+worker during a wait, and <code>df -h /dev/shm</code> at the same moment.</p>
 <h2>If the log says <code>CUDA out of memory</code> instead</h2>
 <p>That message means something else and has its own two wordings — the device's free memory vs the
 allocator pool's — with the arithmetic and the command in
