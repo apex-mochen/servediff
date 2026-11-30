@@ -300,6 +300,22 @@ serve flags and <strong>did not reproduce the regression</strong> — v0.29 came
 diff did not solve the issue; it told both sides what to test. A log says what is configured, not
 what it costs. Reading the dispatch list as "every collective used FlashInfer" is specifically
 wrong: it is a candidate set tried in order, falling through when a backend rejects the input.</p>
+<h3>A single rank can still print this line</h3>
+<p>The buffer is in <code>/dev/shm</code>, and the writer that blocks is the engine core enqueuing work for a
+worker process. At TP=1 there is no peer rank, but there is still a second process: the executor
+creates the queue whatever the world size is —
+<code>rpc_broadcast_mq = MessageQueue(...)</code> in
+<a href="https://github.com/vllm-project/vllm/blob/main/vllm/v1/executor/multiproc_executor.py"><code>vllm/v1/executor/multiproc_executor.py</code></a>.
+So a CPU-only, <code>world_size=1</code> run can print this line exactly like a two-card one, and the question
+"which rank is slow" has no answer there. The question that does have one is <em>what was the worker
+doing while the writer waited</em>, and that is the line printed just before the first wait — profile
+run, graph capture, a kernel JIT. Which is why the timestamp comparison above is the test, not the
+rank count.</p>
+<p>One measured case: <a href="https://github.com/vllm-project/vllm/issues/67598">vLLM #67598</a> is a CPU-only,
+<code>world_size=1</code> startup that the reporter experienced as "50 minutes". The log prints the line 49
+times, <code>shm.broadcast_wait_s 2940</code>, and <code>engine.init_s 3004.62</code> — 2 940 s of waiting inside a
+3 005 s init, with the weights (1.55 GiB in 3.99 s) and the first warmup (16.39 s) accounting for
+about 20 s of it. The waits are not the symptom of a slow peer. They are the whole of it.</p>
 <h2>If the log says <code>CUDA out of memory</code> instead</h2>
 <p>That message means something else and has its own two wordings — the device's free memory vs the
 allocator pool's — with the arithmetic and the command in
