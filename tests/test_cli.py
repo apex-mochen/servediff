@@ -2565,7 +2565,14 @@ def test_ci_audits_only_directories_that_hold_logs():
     # must not list a directory that has none — that would turn the gate red for the wrong
     # reason and invite somebody to weaken the check instead of fixing the list.
     repo = Path(__file__).resolve().parent.parent
-    workflow = (repo / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    workflow_path = repo / ".github" / "workflows" / "ci.yml"
+    if not workflow_path.exists():
+        # The sdist does not ship workflows, and the publish job runs this suite from the
+        # unpacked sdist — where the file this test reads cannot be there. Skipping is the
+        # honest answer: in a checkout this test always runs.
+        import pytest
+        pytest.skip("no .github/workflows/ci.yml here (sdist), nothing to check")
+    workflow = workflow_path.read_text(encoding="utf-8")
     block = workflow.split("Audit every shipped log", 1)[1].split("Check the exit codes", 1)[0]
     loop = block.split("for d in", 1)[1].split("done", 1)[0]
     dirs = re.findall(r"tests/fixtures[\w/.-]*", loop)
