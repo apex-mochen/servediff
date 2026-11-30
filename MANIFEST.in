@@ -1,4 +1,4 @@
-include CHANGELOG.md CONTRIBUTING.md README.zh-CN.md
+include CHANGELOG.md CONTRIBUTING.md README.zh-CN.md RELEASING.md
 recursive-include tests/fixtures *.log *.md *.txt
 recursive-include examples *.log
 # The pastes that are not startup logs: a test runs `show` on one of them and the corpus
