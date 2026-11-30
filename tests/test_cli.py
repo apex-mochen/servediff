@@ -3607,3 +3607,25 @@ def test_a_bzip2_log_says_what_it_is_instead_of_that_it_has_no_config(tmp_path):
     assert "bzip2-compressed" in out.stderr
     assert "bunzip2" in out.stderr
     assert "no vLLM or SGLang configuration lines" not in out.stderr
+
+
+def test_a_facts_file_as_the_second_log_names_the_against_flag(tmp_path, capsys):
+    """`diff today.log facts.json` used to answer `comparing vllm with None` and a table.
+
+    Both sides are parsed as logs, so the second one — the document `show --json` wrote — was
+    read as yesterday's capture instead of being refused. A reader who forgot `--against` got a
+    plausible comparison of a log against a facts dump, and nothing said which was which.
+    """
+    log = tmp_path / "today.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "facts.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+
+    assert servediff.main(["diff", str(log), str(facts)]) == 2
+    err = capsys.readouterr().err
+    assert "is a facts file (`servediff show --json` output), not a server log" in err
+    assert "--against" in err
+
+    # The declared form still compares the same two things and passes.
+    assert servediff.main(["diff", str(log), "--against", str(facts)]) == 0

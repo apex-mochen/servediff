@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.114
+
+`diff` compared a log with a facts file and said nothing about it. `servediff show --json` writes
+`{fact: {value, values, evidence}}`, and passed as the second positional that document parses as
+a log — so the documented form had a silent twin:
+
+```text
+$ servediff diff today.log facts.json
+note: comparing vllm with None; only shared facts line up
+fact                     baseline                                 candidate                                status
+kv_cache.tokens          8192                                       8192                                     same
+```
+
+`None` is the engine of a file that has no engine. A reader who forgot `--against` saw a plausible
+table and no hint that one side was a facts dump from an earlier `show`, not a run. The second
+input is now named for what it is:
+
+```text
+$ servediff diff today.log facts.json
+diff: facts.json is a facts file (`servediff show --json` output), not a server log; to compare a
+log with it, use `servediff diff <log> --against facts.json`
+$ echo $?
+2
+```
+
+`--against` is unchanged and still the same comparison, stated out loud. 242 tests, one new:
+the facts file as the second positional must be refused, and the declared form must still pass.
 ## 0.4.113
 
 `repeats` turns a wait line into its span and, when anything else was printed inside that

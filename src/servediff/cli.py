@@ -1248,6 +1248,28 @@ def _facts_from_json(path: Path) -> dict[str, Fact] | None:
     return facts
 
 
+def _looks_like_a_facts_file(text: str) -> bool:
+    """True when this input is the document `servediff show --json` writes.
+
+    Passed as the *second* positional, that document parses as a log and the comparison runs
+    as if it were yesterday's capture: `diff today.log facts.json` answered `comparing vllm
+    with None` and a table, never saying that one side was a facts dump rather than a run.
+    The declared form is `--against`, which is the same comparison stated out loud.
+    """
+    stripped = text.lstrip("\ufeff \t\r\n")
+    if not stripped.startswith("{"):
+        return False
+    try:
+        document = json.loads(stripped)
+    except ValueError:
+        return False
+    if not isinstance(document, dict) or not document:
+        return False
+    return all(isinstance(entry, dict)
+               and ("values" in entry or "value" in entry) for entry in document.values())
+
+
+
 def series(parsed_list: list[dict], raw_args: bool = False) -> list[dict]:
     """Compare N logs at once: one row per fact, one value per log.
 
@@ -2819,6 +2841,12 @@ def _run(argv=None) -> int:
         except InputError as exc:
             print(f"diff: {exc}", file=sys.stderr)
             return 2
+        for path, text in ((args.baseline, text_a), (args.candidate, text_b)):
+            if _looks_like_a_facts_file(text):
+                print(f"diff: {path} is a facts file (`servediff show --json` output), not a "
+                      f"server log; to compare a log with it, use "
+                      f"`servediff diff <log> --against {path}`", file=sys.stderr)
+                return 2
         snaps = envsnap.is_snapshot(text_a), envsnap.is_snapshot(text_b)
         if any(snaps):
             if not all(snaps):
