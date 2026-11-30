@@ -48,6 +48,10 @@ pip install servediff
 servediff demo
 ```
 
+Installed already? `uvx servediff demo` runs the same command without a project and, unlike
+`pip`, it resolves from pypi.org rather than whatever mirror your `pip.conf` points at — mirrors
+lag by hours, and a version that is not on the mirror looks like a version that does not exist.
+
 `demo` diffs two excerpt logs that ship inside the package, so your first command
 produces real output without you finding logs first. Run `servediff` alone to see the
 five commands and nothing else. It exits `1`, because the two
