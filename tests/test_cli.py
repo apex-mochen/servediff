@@ -3383,6 +3383,23 @@ def test_a_wait_names_the_line_that_moved_inside_it(tmp_path):
     assert "Compiling model again" in out.stdout
 
 
+def test_the_action_runs_the_gate_at_the_published_version():
+    # `uses: apex-mochen/servediff@v1` has to install the release this checkout is, or the gate
+    # in somebody else's CI measures a different tool than the one in the README. The file is
+    # at the repo root, so the sdist does not carry it — skip there, as with ci.yml.
+    repo = Path(__file__).resolve().parent.parent
+    action = repo / "action.yml"
+    if not action.exists():
+        import pytest
+        pytest.skip("no action.yml here (sdist), nothing to check")
+    text = action.read_text(encoding="utf-8")
+    assert "using: composite" in text
+    assert 'servediff audit "${{ inputs.path }}"' in text
+    version = re.search(r'^version = "([^"]+)"', (repo / "pyproject.toml").read_text(
+        encoding="utf-8"), re.M).group(1)
+    assert f'default: "{version}"' in text, "the action installs a version the package is not"
+
+
 def test_audit_of_a_corpus_directory_reaches_the_dated_subdirectories(tmp_path):
     # The corpus keeps every batch in its own `vllm-forum-2026-07/` style folder. A one-level
     # glob audited 21 of 86 logs and still printed a count, which is the silent-scope failure

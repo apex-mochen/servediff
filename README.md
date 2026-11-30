@@ -208,6 +208,15 @@ names a python launcher, that interpreter is the one snapshotted; for entry poin
   # exit 1 fails the step; the summary carries the table for whoever reads the run
 ```
 
+The same gate without the install step — the action pins the release it was tagged with:
+
+```yaml
+- uses: apex-mochen/servediff@v1
+  with:
+    path: logs/            # a log file, or a directory read as one corpus
+    max-shapes: 0          # how many lines no rule reads you are willing to ship
+```
+
 That is the difference the reporter of
 [vllm#47047](https://github.com/vllm-project/vllm/issues/47047) found by hand after a
 v0.21 → v0.23 throughput drop. The example files are the log lines posted in that
