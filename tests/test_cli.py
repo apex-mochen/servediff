@@ -2528,6 +2528,38 @@ def test_audit_of_a_directory_with_no_logs_is_an_input_error(tmp_path, capsys):
     assert servediff.main(["repeats", str(empty)]) == 2
 
 
+def test_a_lowercase_error_line_is_a_shape_not_noise(tmp_path, capsys):
+    # The column-0 CPU-flag rule matched any five lowercase words with no punctuation, so
+    # "no kernel image is available for execution on the device" — the CUDA arch-mismatch
+    # failure — was filed as noise and the gate printed 0 shapes and exited 0. An error
+    # sentence is not a banner, and the gate exists to say so.
+    log = tmp_path / "serve.log"
+    log.write_text(
+        "INFO [core.py:1] Using FLASH_ATTN attention backend\n"
+        "no kernel image is available for execution on the device\n",
+        encoding="utf-8")
+    assert servediff.main(["audit", str(tmp_path), "--max-shapes", "0"]) == 1
+    err = capsys.readouterr().err
+    assert "1 shape(s) worth a look" in err
+    assert "above --max-shapes 0" in err
+
+
+def test_a_cpu_flag_dump_at_column_zero_is_still_noise(tmp_path, capsys):
+    # The fix must not cost the classification it was written for: lscpu's flag list wraps
+    # to column 0 with feature tokens like `fxsr_opt` and `constant_tsc`, which is what the
+    # separated-token lookahead asks for.
+    log = tmp_path / "serve.log"
+    log.write_text(
+        "INFO [core.py:1] Using FLASH_ATTN attention backend\n"
+        "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush "
+        "mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc\n",
+        encoding="utf-8")
+    assert servediff.main(["audit", str(tmp_path), "--max-shapes", "0"]) == 0
+    out = capsys.readouterr()
+    assert "nothing worth a look" in out.out
+    assert "noise" in out.out
+
+
 def test_ci_audits_only_directories_that_hold_logs():
     # Since 0.4.111 a directory with no log inside exits 2, so the regression gate in CI
     # must not list a directory that has none — that would turn the gate red for the wrong

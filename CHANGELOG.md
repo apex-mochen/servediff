@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.4.112
+
+`audit` sorts every line no rule reads into two piles: noise (route tables, banners,
+progress bars, access logs) and shapes worth a look. One noise rule was a shape test in
+disguise — "five or more lowercase words with no punctuation, at column 0, is an `lscpu`
+flag dump" — and a plain error sentence satisfies it:
+
+```
+$ servediff audit /var/log/vllm --max-shapes 0
+C:\var\log\vllm\serve.log: 1 unread line(s), 1 shape(s)
+  nothing worth a look: every unread line is noise.
+  1 line(s) of noise (routes, banners, deprecations, progress bars, access logs):
+     1  no kernel image is available for execution on the device
+
+audit: 0 shape(s) worth a look, threshold 0
+$ echo $?
+0
+```
+
+That is the CUDA arch-mismatch failure — the one that means the wheel has no kernel for
+this GPU — counted as a banner, with the gate green. `error while loading shared libraries`
+and `the following packages have unmet dependencies` were swallowed the same way.
+
+Text alone cannot separate a CPU dump from a sentence, so the rule now asks for something
+a dump has and prose does not: a feature token with a separator inside it (`fxsr_opt`,
+`constant_tsc`, `avx512_vnni`). The dump is still noise; the error is a shape:
+
+```
+$ servediff audit /var/log/vllm --max-shapes 0
+     1  no kernel image is available for execution on the device
+audit: 1 shape(s) worth a look is above --max-shapes 0
+$ echo $?
+1
+```
+
+No corpus-wide numbers moved: the 71 logs audit exactly as they did on 0.4.111. 235 tests,
+two new — the error line is a shape, and the flag dump is still noise, so the fix does not
+buy the gate at the cost of the report it was written for.
+
 ## 0.4.111
 
 `servediff audit <dir>` over a directory with no logs printed nothing and exited 0. So did

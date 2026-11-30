@@ -144,8 +144,12 @@ NOISE = (
     re.compile(r"^Flags:"),
     re.compile(r"^\s+(?:[a-z0-9_.+-]+ ){3,}"),  # the CPU flag dump wrapping onto more lines
     # The same dump continued at column 0: nothing but lowercase CPU-feature tokens. A real
-    # setting line always carries a separator or a value after a colon.
-    re.compile(r"^(?:[a-z0-9_][a-z0-9_.+-]* ){4,}[a-z0-9_.+-]*$"),
+    # setting line always carries a separator or a value after a colon — but so does an error
+    # written as plain words, and "no kernel image is available for execution on the device"
+    # is five lowercase words with no punctuation at all. Text alone cannot tell the two
+    # apart, so this asks for the one thing a CPU dump has and a sentence does not: a
+    # feature token with a separator inside it (`fxsr_opt`, `constant_tsc`, `avx512_vnni`).
+    re.compile(r"^(?=.*\b[a-z0-9]+[_.][a-z0-9]+\b)(?:[a-z0-9_][a-z0-9_.+-]* ){4,}[a-z0-9_.+-]*$"),
     # A container runtime's device-capability list: `brand=tesla,driver>=470` repeated across
     # wrapped lines. It describes the driver's defaults, not the run.
     re.compile(r"^(?=.*brand=).*driver"),
