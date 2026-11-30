@@ -966,6 +966,13 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   agree, gz facts and plain facts agree, rotations are logs, diff on gz agrees with plain.
   The "two ways to say the same thing" checks are the shape that shipped in 0.4.107 and
   0.4.108, rotations is 0.4.109's, and each fails on the code from before its fix.
+- `python tools/rule_coverage.py --repo .` — walks every log in the corpus through the same
+  matching path `parse()` uses and counts, per rule position, how many lines matched. **185
+  of 199 rules fire somewhere in the corpus; the other 14 are named** — rules written for
+  error messages no paste here contains (CUDA OOM, a `.so` that would not import, a worker
+  that died). `tests/test_rule_coverage.py` holds one synthetic line per unreached rule and
+  fails if a new rule has neither a corpus hit nor such a line, so a rule cannot be added
+  dead.
 - `python tools/check_wheel.py --repo . --out <dir>` — builds the wheel, installs it in a
   throwaway venv, and reads every command through the installed entry point.
 - `python tools/verify_readme_exit_codes.py` — replays the 23 exit codes this file documents
