@@ -38,8 +38,12 @@ So a release needs a reason a user can feel, not a commit.
 5. Wait for PyPI, then install **from PyPI** into a clean venv and run the two commands that
    changed. `pip` may reach a mirror that lags; pass `--index-url https://pypi.org/simple` to
    tell the difference between "not published" and "not mirrored yet".
-6. Move the `v1` tag only if the action's contract changed; otherwise leave it pointing at a
-   release that still behaves the same.
+6. Move the `v1` tag to this commit (`git tag -fa v1 -m "…" <commit>` then `git push -f origin v1`).
+   `v1` is an alias, not a pin: the version a `uses: …@v1` job installs is the `version` default
+   written inside `action.yml`, so leaving the tag behind ships 0.4.113 to everyone who copied
+   the README snippet — found on 2026-11-30 with `raw.githubusercontent.com/…/v1/action.yml`
+   still saying `default: "0.4.113"` after 0.4.114 was on PyPI. Confirm after the push that
+   `…/v1/action.yml` carries the new default; the test above only covers `main`.
 
 ## What this does not change
 
