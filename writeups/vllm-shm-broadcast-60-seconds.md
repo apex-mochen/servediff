@@ -278,6 +278,25 @@ diff did not solve the issue; it told both sides what to test. A log says what i
 what it costs. Reading the dispatch list as "every collective used FlashInfer" is specifically
 wrong: it is a candidate set tried in order, falling through when a backend rejects the input.
 
+### A single rank can still print this line
+
+The buffer is in `/dev/shm`, and the writer that blocks is the engine core enqueuing work for a
+worker process. At TP=1 there is no peer rank, but there is still a second process: the executor
+creates the queue whatever the world size is —
+`rpc_broadcast_mq = MessageQueue(...)` in
+[`vllm/v1/executor/multiproc_executor.py`](https://github.com/vllm-project/vllm/blob/main/vllm/v1/executor/multiproc_executor.py).
+So a CPU-only, `world_size=1` run can print this line exactly like a two-card one, and the question
+"which rank is slow" has no answer there. The question that does have one is *what was the worker
+doing while the writer waited*, and that is the line printed just before the first wait — profile
+run, graph capture, a kernel JIT. Which is why the timestamp comparison above is the test, not the
+rank count.
+
+One measured case: [vLLM #67598](https://github.com/vllm-project/vllm/issues/67598) is a CPU-only,
+`world_size=1` startup that the reporter experienced as "50 minutes". The log prints the line 49
+times, `shm.broadcast_wait_s 2940`, and `engine.init_s 3004.62` — 2 940 s of waiting inside a
+3 005 s init, with the weights (1.55 GiB in 3.99 s) and the first warmup (16.39 s) accounting for
+about 20 s of it. The waits are not the symptom of a slow peer. They are the whole of it.
+
 ## If the log says `CUDA out of memory` instead
 
 That message means something else and has its own two wordings — the device's free memory vs the
