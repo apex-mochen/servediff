@@ -67,3 +67,25 @@ jobs:
           # on that. This walks the command table in README.md and fails when the tool
           # returns a different number -- or a traceback, which is never an answer.
           python tools/verify_readme_exit_codes.py
+
+  sdist:
+    # The publish job runs the suite from the unpacked sdist, where .github/ does not
+    # exist. That is how 0.4.112 first went red after a green CI (run 46342696526): a
+    # test read .github/workflows/ci.yml and got FileNotFoundError. Build the sdist
+    # here and run the suite inside it, so this class of failure shows up before a tag.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - name: Build the sdist, unpack it, and run the suite from there
+        shell: bash
+        run: |
+          set -e
+          python -m build --sdist --outdir dist
+          mkdir -p /tmp/sd && tar -C /tmp/sd -xzf dist/servediff-*.tar.gz
+          cd /tmp/sd/servediff-*
+          pip install ".[dev]"
+          pytest -q

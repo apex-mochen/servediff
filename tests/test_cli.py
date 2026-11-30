@@ -2581,6 +2581,24 @@ def test_ci_audits_only_directories_that_hold_logs():
         assert servediff._expand_logs([repo / name]), name
 
 
+def test_ci_runs_the_suite_from_the_sdist():
+    # 0.4.112 shipped green CI and then failed the publish job: the suite ran from the
+    # unpacked sdist, where .github/ does not exist, and one test read ci.yml. The skip
+    # above fixed the red; this job makes the sdist run happen at push time, not at
+    # release time, so the next path outside the package tree is caught before a tag.
+    repo = Path(__file__).resolve().parent.parent
+    workflow_path = repo / ".github" / "workflows" / "ci.yml"
+    if not workflow_path.exists():
+        import pytest
+        pytest.skip("no .github/workflows/ci.yml here (sdist), nothing to check")
+    workflow = workflow_path.read_text(encoding="utf-8")
+    assert "\n  sdist:\n" in workflow
+    job = workflow.split("\n  sdist:\n", 1)[1]
+    assert "python -m build --sdist" in job
+    assert "tar -C /tmp/sd -xzf" in job
+    assert "pytest -q" in job
+
+
 def test_a_blank_artifact_in_the_directory_fails_the_gate(tmp_path, capsys):
     # A truncated matrix artifact is a broken gate input, not a run that happened to match.
     d, facts_path = _corpus(tmp_path, capsys)
