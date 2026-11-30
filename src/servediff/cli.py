@@ -2566,11 +2566,22 @@ def _run(argv=None) -> int:
         if sum(1 for path in args.logs if str(path) == "-") > 1:
             print("series: stdin can be read once, so at most one entry may be '-'", file=sys.stderr)
             return 2
+        texts: list[str] = []
         try:
-            parsed_list = [parse(_read_log(path)) for path in args.logs]
+            for path in args.logs:
+                texts.append(_read_log(path))
         except InputError as exc:
             print(f"series: {exc}", file=sys.stderr)
             return 2
+        for path, one_text in zip(args.logs, texts):
+            if _looks_like_a_facts_file(one_text):
+                # Three columns, one of which is a JSON document: the table still lines up
+                # and one column's values come from a file rather than from a run.
+                print(f"series: {_label(path)} is a servediff recorded facts, not a server log:"
+                      " a column of this table would be a document, not a run — pass the log"
+                      " the facts were read from", file=sys.stderr)
+                return 2
+        parsed_list = [parse(one_text) for one_text in texts]
         for path, parsed in zip(args.logs, parsed_list):
             if not parsed["facts"]:
                 print(f"{_label(path)}: no vLLM or SGLang configuration lines recognised", file=sys.stderr)
@@ -2661,6 +2672,14 @@ def _run(argv=None) -> int:
                 text = _read_log(path)
             except InputError as exc:
                 print(f"repeats: {exc}", file=sys.stderr)
+                return 2
+            if _looks_like_a_facts_file(text):
+                # A facts file is fourteen lines of JSON that look like fourteen log lines,
+                # so `repeats facts.json` graded its own keys and answered "2 shape(s) repeated
+                # 2+ time(s)" about the document instead of about a run.
+                print(f"repeats: {_label(path)} is a servediff recorded facts, not a server log:"
+                      " there are no repeated log lines in it — pass the log the facts were"
+                      " read from", file=sys.stderr)
                 return 2
             lines, found, block = repeatsmod.report(Path(_label(path)), text,
                                                     min_count=args.min_count, top=args.top)

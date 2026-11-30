@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.115
+
+0.4.114 stopped `diff` from comparing a log with a facts file. Two more commands read a log and
+did the same thing:
+
+```text
+$ servediff repeats facts.json
+facts.json: 14 line(s), 2 shape(s) repeated 2+ time(s), 4 line(s) in them
+     2x untimed  no timestamps
+        gap unknown
+```
+
+Fourteen lines of JSON became fourteen log lines, and the "repeated shape" was JSON indentation.
+`series` was worse in a quieter way: a series of three where one column is a facts document still
+printed a full table, because columns are matched by fact key.
+
+```text
+$ servediff series today.log facts.json today.log
+facts                            today.log   facts.json   today.log
+engine                           vllm        <absent>     vllm
+shm.broadcast_stalls             6           2            6
+```
+
+Both now name the file and exit 2. Every command that reads a log — `show`, `audit`, `repeats`,
+`series`, `diff` — refuses a facts document by the same sentence, and one parametrized test holds
+that list, so a sixth command has to join it.
+
+244 tests (two new: `repeats` and `series`, plus the parametrized invariant over all five).
 ## 0.4.114
 
 `diff` compared a log with a facts file and said nothing about it. `servediff show --json` writes

@@ -3629,3 +3629,69 @@ def test_a_facts_file_as_the_second_log_names_the_against_flag(tmp_path, capsys)
 
     # The declared form still compares the same two things and passes.
     assert servediff.main(["diff", str(log), "--against", str(facts)]) == 0
+
+def test_repeats_refuses_a_facts_file_instead_of_grading_its_keys(tmp_path, capsys):
+    """`repeats facts.json` answered "2 shape(s) repeated 2+ time(s)" about the document.
+
+    A facts file is a few dozen lines of JSON; read as a log, its keys are lines and its
+    repetition is JSON indentation, so the tool reported a cadence no run ever printed.
+    """
+    log = tmp_path / "today.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "facts.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+
+    assert servediff.main(["repeats", str(facts)]) == 2
+    err = capsys.readouterr().err
+    assert "is a servediff recorded facts, not a server log" in err
+    assert "the log the facts were read from" in err
+
+    # The log itself still repeats, so the command is not refusing the honest input.
+    assert servediff.main(["repeats", str(log)]) == 0
+
+def test_series_refuses_a_facts_file_as_one_of_its_columns(tmp_path, capsys):
+    """A series of three "logs" where one is a facts document still printed a table.
+
+    The column lined up with the other two because the comparison is by fact key, so the
+    reader saw three runs and two runs plus a document.
+    """
+    log = tmp_path / "today.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "facts.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+
+    assert servediff.main(["series", str(log), str(facts), str(log)]) == 2
+    err = capsys.readouterr().err
+    assert "a column of this table would be a document, not a run" in err
+
+    # Three real logs still compare.
+    assert servediff.main(["series", str(log), str(log), str(log)]) == 0
+
+import pytest
+
+
+@pytest.mark.parametrize("argv", [
+    ["show", "FACTS"],
+    ["audit", "FACTS"],
+    ["repeats", "FACTS"],
+    ["series", "LOG", "FACTS", "LOG"],
+    ["diff", "LOG", "FACTS"],
+])
+def test_every_command_that_takes_a_log_refuses_a_facts_file(tmp_path, capsys, argv):
+    """One invariant for the whole class: a facts document is never accepted as a run.
+
+    0.4.114 fixed `diff` and `repeats`/`series` still graded the document, so the classes
+    are checked together — a command added later that reads a log has to join this list.
+    """
+    log = tmp_path / "today.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "facts.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+
+    filled = [str(log) if a == "LOG" else str(facts) if a == "FACTS" else a for a in argv]
+    assert servediff.main(filled) == 2
+    err = capsys.readouterr().err.lower()
+    assert "facts" in err and "not a server log" in err
