@@ -46,6 +46,11 @@ _REGULAR_MIN_GAP = 1.0
 _SEGMENT_MIN_GAP = 300.0
 _SEGMENT_RATIO = 5.0
 
+# A shape printed more often than this is not the one to quote as "a line that moved": the
+# reader can already see its own sample, and keeping marks for every line of a 1.4-million-line
+# log cost 11% of the run before this cap.
+_MARK_LIMIT = 64
+
 # A tqdm progress bar has no newline of its own: it rewrites the same terminal row with \r and
 # a captured log keeps that, so the next process's line lands on the same physical line —
 # `... 100%|█████| 51/51 [...] (EngineCore pid=260) INFO 08-31 11:37:30 shm_broadcast.py:801]`.
@@ -133,7 +138,8 @@ def _scan(text: str, min_count: int = 2) -> tuple[int, dict, list[dict]]:
     over timestamps already collected here. It used to be a second full pass over the whole
     log, which is why `repeats` was twice as expensive as `show` on the same file.
     """
-    buckets: dict[str, dict] = defaultdict(lambda: {"count": 0, "times": [], "samples": []})
+    buckets: dict[str, dict] = defaultdict(
+        lambda: {"count": 0, "times": [], "samples": [], "marks": []})
     lines = 0
     for raw in text.splitlines():
         lines += 1
@@ -150,6 +156,19 @@ def _scan(text: str, min_count: int = 2) -> tuple[int, dict, list[dict]]:
             clock = _clock(part)
             if clock is not None:
                 bucket["times"].append(clock)
+                # Keep the first occurrence and the last three of every *rare* shape: enough
+                # to name one line that moved inside somebody else's window, without holding
+                # the text of 1.4 million lines in memory. A shape already printed 64 times
+                # is not the one to show as a sample, and skipping it keeps the per-line cost
+                # of a 227 MB log where it was (+11% measured before this cap).
+                if bucket["count"] <= _MARK_LIMIT:
+                    marks = bucket["marks"]
+                    if body is None:
+                        body = message(part)
+                    if body:
+                        marks.append((clock, body))
+                        if len(marks) > 8:
+                            del marks[1:-3]
             if len(bucket["samples"]) < 4:
                 if body is None:
                     body = message(part)
@@ -217,6 +236,27 @@ def _inside(buckets: dict, group: dict) -> tuple[int, int]:
     return count, kinds
 
 
+def _moved(buckets: dict, group: dict, keep: int = 2) -> list[tuple[float, str]]:
+    """(clock, text) for up to `keep` other-shape lines printed strictly inside the window.
+
+    The count stays the honest number; this is the line a reader would grep for next. Because
+    only the first occurrence and the last three of each shape are kept, the sample is "one
+    line inside it", not necessarily the earliest one — the label says so.
+    """
+    first, last = group["first"], group["last"]
+    inside: list[tuple[float, str]] = []
+    for key, bucket in buckets.items():
+        if key == group["message"]:
+            continue
+        for clock, body in bucket["marks"]:
+            if first < clock < last:
+                inside.append((clock, body))
+    if not inside:
+        return []
+    inside.sort()
+    return inside if len(inside) <= keep else [inside[0], inside[-1]]
+
+
 def report(path: Path, text: str, min_count: int = 2, top: int = 0) -> tuple[int, list[dict], str]:
     """(lines read, every repeated shape, the block of text to print) for one log."""
     lines, buckets, found = _scan(text, min_count)
@@ -262,6 +302,9 @@ def report(path: Path, text: str, min_count: int = 2, top: int = 0) -> tuple[int
             if inside:
                 out.append(f"        {inside:4d} other line(s) inside that span,"
                            f" {kinds} shape(s): something was moving")
+                for clock, body in _moved(buckets, group):
+                    out.append(f"          one line inside it: {_clock_text(clock)}"
+                               f"  {body[:120]}")
             else:
                 out.append("          0 other line(s) inside that span:"
                            " nothing moved during the wait")

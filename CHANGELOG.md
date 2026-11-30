@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.113
+
+`repeats` turns a wait line into its span and, when anything else was printed inside that
+span, a count: `8 other line(s) inside that span, 8 shape(s): something was moving`. The
+count is honest and, on its own, useless — the reader still has to grep the window by hand
+to find what moved. On vLLM #67598 that grep *is* the answer: the line printed inside the
+span is a torch compile-cache load failure followed by a recompile.
+
+```
+        this line is the end of a 60 s wait: the first one began at 03:20:22
+           8 other line(s) inside that span, 8 shape(s): something was moving
+```
+
+The same report now names up to two of them:
+
+```
+        this line is the end of a 60 s wait: the first one began at 03:20:22
+           8 other line(s) inside that span, 8 shape(s): something was moving
+          one line inside it: 03:32:47  [backbone] Compiling model again due to a load failure from /root/.cache/vllm/torch_compile_cache/torch_aot_compile/7f68
+          one line inside it: 03:33:54  kv lcm block sizes 640
+```
+
+The label says "one line", not "the first": the scan keeps the first occurrence and the last
+three of every *rare* shape (64 lines or fewer), so the sample is what a reader would grep for
+next while the count stays the number of lines actually inside the window. The cap is also why
+this stays one pass over the log: keeping marks for every line of a 227 MB log cost 11%, and
+with the cap the same run takes 39.0 s against 36.9 s for 0.4.112.
 ## 0.4.112
 
 `audit` sorts every line no rule reads into two piles: noise (route tables, banners,

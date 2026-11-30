@@ -3358,6 +3358,31 @@ def test_the_sixty_second_wait_is_one_wait_relogged_on_two_a2_cards():
     assert "0 other line(s) inside that span" in out.stdout
 
 
+def test_a_wait_names_the_line_that_moved_inside_it(tmp_path):
+    # vLLM #67598: `repeats` said "8 other line(s) inside that span, 8 shape(s): something was
+    # moving" and left a reader to grep by hand for what moved. The count stays the number;
+    # the sample is the line to grep for, and it says "one line", not "the first".
+    log = tmp_path / "cpu-compile-during-wait.log"
+    wait = ("INFO 11-14 {t} [shm_broadcast.py:878] No available shared memory broadcast block"
+            " found in 60 seconds. This typically happens when some processes are hanging")
+    lines = [
+        "INFO 11-14 03:20:00 [core.py:443] start",
+        wait.format(t="03:21:22"),
+        wait.format(t="03:22:22"),
+        "INFO 11-14 03:22:47 [decorators.py:340] [backbone] Compiling model again due to a"
+        " load failure",
+        wait.format(t="03:23:22"),
+        wait.format(t="03:24:22"),
+    ]
+    log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out = subprocess.run([sys.executable, "-m", "servediff", "repeats", str(log)],
+                         capture_output=True, text=True)
+    assert "4x regular" in out.stdout
+    assert "1 other line(s) inside that span, 1 shape(s): something was moving" in out.stdout
+    assert "one line inside it: 03:22:47" in out.stdout
+    assert "Compiling model again" in out.stdout
+
+
 def test_audit_of_a_corpus_directory_reaches_the_dated_subdirectories(tmp_path):
     # The corpus keeps every batch in its own `vllm-forum-2026-07/` style folder. A one-level
     # glob audited 21 of 86 logs and still printed a count, which is the silent-scope failure
