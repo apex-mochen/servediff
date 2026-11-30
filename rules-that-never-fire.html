@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourteen rules that never fired</title>
+<meta name="description" content="servediff reads a startup log with a table of 199 regular expressions. Each one is paired with the fact it emits: Using (\S+) attention backend becomes backend.attention, Capturing CUDA graphs \(([^)]+)\) becomes cudagra">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/rules-that-never-fire.html">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>Fourteen rules that never fired</h1>
+<p><code>servediff</code> reads a startup log with a table of 199 regular expressions. Each one is
+paired with the fact it emits: <code>Using (\S+) attention backend</code> becomes
+<code>backend.attention</code>, <code>Capturing CUDA graphs \(([^)]+)\)</code> becomes <code>cuda_graph.captured</code>.
+The table is the parser. If a pattern is wrong, the fact is simply absent — and "absent"
+is the answer the tool gives for a hundred legitimate reasons.</p>
+<p>So: which of the 199 have ever matched a line of the corpus? Until today, nothing said.</p>
+<pre><code>$ python tools/rule_coverage.py --repo .
+71 log(s), 6802 line(s), 199 rule(s)
+ 64        0  Memory after warmup: ([\d.]+) GiB free, ...
+ 66        0  \(([\d.]+) GiB KV cache is needed, which is larger than ...
+ 67        0  the estimated maximum model length is (\d+)
+133        0  We must use the `spawn` multiprocessing start method
+158        0  Using (Eagle\d*) auxiliary layers from config: (.+)$
+...
+185 rule(s) fired, 14 never matched a line of this corpus
+</code></pre>
+<p>Fourteen. Every one of them was written for a message a real server prints when something
+has gone wrong: a CUDA illegal-memory-access line, a <code>libcudart.so</code> that would not import,
+a <code>Module ... was found but failed to import</code>, <code>Worker proc ... died unexpectedly</code>, the
+<code>spawn</code> start-method warning, the two "your KV cache does not fit" messages, <code>Disable
+prefill CUDA graph because</code>.</p>
+<p>Those are exactly the lines people paste into bug reports when their server will not start.
+The corpus is seventy-one startup logs collected from public issues — and not one of them
+happened to fail in those fourteen particular ways. The rule that reads a CUDA OOM had
+never been run against a CUDA OOM.</p>
+<p>A rule that never fires is indistinguishable, from the outside, from a rule that works.
+Both produce no fact on every log you have. The difference only shows up on the one log
+that needed it, where one of them silently prints nothing.</p>
+<h2>What the tool does</h2>
+<p>The walk is deliberately not a second implementation. For each line it goes through
+<code>_normalize()</code> and <code>_rules_for()</code> — the same calls <code>parse()</code> makes — and counts the rules
+whose <code>pattern.search(line)</code> returned a match. The number it prints for a rule is therefore
+the number of corpus lines that rule would have fired on during a real parse, not the number
+a parallel regex loop would.</p>
+<p><code>--json</code> prints the whole table with the patterns, for the test.</p>
+<h2>Keeping the gap honest</h2>
+<p>Counting the gap is half the job. The other half is that the gap must not grow quietly, so
+<code>tests/test_rule_coverage.py</code> holds one synthetic line for each of the fourteen — written
+from the message the rule was built for, not from the regex:</p>
+<pre><code>Memory after warmup: 3.52 GiB free, 11.80 GiB committed to the KV cache,
+0.75 GiB kept for transient activations; 910 KV cache blocks (4.10 GiB) fit
+within the requested 15.00 GiB. Torch may reserve up to 2.00 GiB
+</code></pre>
+<p>Each line asserts the pattern matches <em>and</em> that parsing it emits the expected key with the
+expected value — <code>kv_cache.after_warmup_free_gib = 3.52</code>, not merely "something matched".
+A third test closes the loop: the set of rules with zero corpus hits must equal the set this
+file has a line for.</p>
+<p>That is the part that matters later. Add a rule for a message no fixture contains and that
+test fails, naming the position:</p>
+<pre><code>the rules with no corpus hits changed: new without a line: [187], ...
+</code></pre>
+<p>You can still add the rule. You cannot add it dead.</p>
+<h2>The change</h2>
+<ul>
+<li><code>tools/rule_coverage.py</code> — counts hits per rule position over <code>tests/fixtures</code>, prints the
+  zero-hit positions, <code>--json</code> for the table.</li>
+<li><code>tests/test_rule_coverage.py</code> — 14 synthetic lines with expected facts, plus the set
+  equality test above.</li>
+<li>No version bump: the shipped parser is unchanged. 233 tests pass on <code>21ceecf</code>.</li>
+</ul>
+</body>
+</html>
