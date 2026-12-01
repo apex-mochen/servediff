@@ -40,6 +40,9 @@ ul.index li { margin:.5rem 0; }
 
 
 def page(title: str, body: str, description: str, canonical: str, root: str = ".") -> str:
+    # The link is pasted into issue threads and chat, where it renders as a card before
+    # anyone clicks. Without og/twitter tags that card shows the URL slug instead of the
+    # error string the page is titled with, which is the whole reason the page exists.
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -48,6 +51,14 @@ def page(title: str, body: str, description: str, canonical: str, root: str = ".
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(description)}">
 <link rel="canonical" href="{canonical}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="{html.escape(title)}">
+<meta property="og:description" content="{html.escape(description)}">
+<meta property="og:url" content="{canonical}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{html.escape(title)}">
+<meta name="twitter:description" content="{html.escape(description)}">
 <style>{CSS}</style>
 </head>
 <body>

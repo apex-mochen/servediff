@@ -36,3 +36,20 @@ def test_the_sitemap_lists_every_page():
     sitemap = (site / "sitemap.xml").read_text(encoding="utf-8")
     for md in (ROOT / "writeups").glob("*.md"):
         assert f"/servediff/{md.stem}.html" in sitemap, md.name
+
+
+def test_every_page_carries_its_own_title_and_url_for_link_previews():
+    """The page is pasted into an issue thread before anyone clicks it. The preview card
+    has to carry the error string and the page's own URL; without them a shared link
+    renders as a slug, which is the one thing the title work was for."""
+    site = build()
+    for page in sorted(site.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        title = html.unescape(re.search(r"<title>(.*?)</title>", text, re.S).group(1))
+        canonical = re.search(r'<link rel="canonical" href="(.*?)">', text).group(1)
+        og_title = html.unescape(
+            re.search(r'<meta property="og:title" content="(.*?)">', text, re.S).group(1))
+        og_url = re.search(r'<meta property="og:url" content="(.*?)">', text, re.S).group(1)
+        assert og_title == title, (page.name, og_title, title)
+        assert og_url == canonical, (page.name, og_url, canonical)
+        assert '<meta name="twitter:card" content="summary">' in text, page.name
