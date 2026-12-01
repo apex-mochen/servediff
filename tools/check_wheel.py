@@ -46,7 +46,7 @@ def main() -> int:
     meta = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = meta["version"]
 
-    out = Path(args.out or tempfile.mkdtemp(prefix="wheelcheck-"))
+    out = Path(args.out or tempfile.mkdtemp(prefix="wheelcheck-")).resolve()
     out.mkdir(parents=True, exist_ok=True)
     dist = out / "dist"
     shutil.rmtree(dist, ignore_errors=True)
