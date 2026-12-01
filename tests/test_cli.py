@@ -3568,6 +3568,9 @@ def test_an_env_dump_that_names_its_engine_only_in_the_version_line_is_still_nam
     parsed = servediff.parse(text)
     assert parsed["engine"] == "sglang"
     assert parsed["facts"]["engine"].value == "sglang"
+    # the row cites the line it was read from, the way every other fact does
+    assert parsed["facts"]["engine"].evidence[0][0] == 2
+    assert parsed["facts"]["engine"].evidence[0][1] == "sglang: 0.5.24.dev933+gcbbc6b67f"
 
 
 def test_a_collectenv_dump_that_names_its_engine_in_the_version_block_is_still_named():
@@ -3582,6 +3585,7 @@ def test_a_collectenv_dump_that_names_its_engine_in_the_version_block_is_still_n
     parsed = servediff.parse(text)
     assert parsed["engine"] == "vllm"
     assert parsed["facts"]["engine"].value == "vllm"
+    assert parsed["facts"]["engine"].evidence[0][0] == 2
 
 
 def test_a_log_that_names_two_engines_is_not_guessed_into_either():

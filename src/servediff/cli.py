@@ -1068,7 +1068,7 @@ _VLLM_SELF_ID = re.compile(r"^vLLM Version\s*:")
 _SELF_ID = (("sglang", _SGLANG_SELF_ID), ("vllm", _VLLM_SELF_ID))
 
 
-def _engine_named_by(facts: dict) -> str | None:
+def _engine_named_by(facts: dict) -> tuple[str, tuple[int, str]] | None:
     """The engine a log names about itself, in a line only that engine prints.
 
     Detection reads a banner: `server_args=` means SGLang, a `vllm` traceback frame means
@@ -1081,13 +1081,14 @@ def _engine_named_by(facts: dict) -> str | None:
     version = facts.get("engine.version")
     if version is None:
         return None
-    named = set()
-    for _, text in version.evidence:
+    named: dict[str, tuple[int, str]] = {}
+    for lineno, text in version.evidence:
         for name, pattern in _SELF_ID:
             if pattern.match(text):
-                named.add(name)
+                named.setdefault(name, (lineno, text))
     if len(named) == 1:
-        return named.pop()
+        name, at = named.popitem()
+        return name, at
     return None
 
 
@@ -1187,8 +1188,11 @@ def parse(text: str) -> dict:
     if card is not None and "gpu.model" not in facts:
         facts["gpu.model"] = card
     if engine is None:
-        engine = _engine_named_by(facts)
-    if engine:
+        named = _engine_named_by(facts)
+        if named is not None:
+            engine, at = named
+            facts.setdefault("engine", Fact()).add(engine, at[0], at[1])
+    if engine and "engine" not in facts:
         facts.setdefault("engine", Fact()).add(engine, 0, "(detected from log format)")
     for name, (vllm_key, sglang_key, transform) in SHARED_ARGS.items():
         key = vllm_key if engine == "vllm" else sglang_key
