@@ -641,7 +641,7 @@ contains `TOKEN`, `KEY`, `SECRET`, `PASSWORD`, `CREDENTIAL` or `AUTH` are replac
 
 | Fact | vLLM | SGLang |
 |---|---|---|
-| version | banner / engine init | — (not printed) |
+| version | banner / engine init | `sglang: 0.5.20` — startup and an env dump print the same line, and it is also how a log that has no `server_args` gets named as SGLang |
 | arguments | `non-default args` | `server_args` (all args) |
 | attention backend | `Using X attention backend`; and the backend actually chosen after the check, `Using AttentionBackendEnum.FLASHINFER backend.` — a flag asks for one, this line says which won | `attention_backend` arg |
 | MoE backend | three log formats seen in 0.23–0.30, plus the full candidate list when the build prints it separately | `moe_runner_backend` arg |
