@@ -53,6 +53,9 @@ stages never counted a stage as reached and an SGLang hang stayed silent. Its la
 pool size → capture → ready, and a log whose engine cannot be identified takes whichever
 ladder fits the facts it has.
 
+The fifth stage, the ladder and the two notes below land in the release after 0.4.117;
+0.4.117 already prints the four-stage note on a log that stops.
+
 ## What `diff` says now
 
 The comparison itself names the horizon:
