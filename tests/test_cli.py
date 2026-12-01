@@ -3860,3 +3860,24 @@ def test_diff_calls_a_file_end_a_file_end_not_a_difference(tmp_path, capsys):
     # Two complete runs have no horizon, so the note never appears.
     assert servediff.main(["diff", str(full), str(full)]) == 0
     assert "the file ends after" not in capsys.readouterr().out
+
+
+def test_corpus_stage_notes_only_speak_about_startups_that_stopped():
+    """Every log in the corpus either reported ready or genuinely stops somewhere.
+
+    Run over the whole fixture set because the failure mode is one log at a time: a
+    complete 34 KB startup that gets told it "stops after torch.compile", or a two-line
+    paste told it lacks a CUDA graph stage, both read as the tool not knowing what it
+    was looking at.
+    """
+    noted = set()
+    for path in sorted((Path(__file__).parent / "fixtures").rglob("*.log")):
+        parsed = servediff.parse(path.read_text(encoding="utf-8", errors="replace"))
+        notes = servediff.stage_notes(parsed)
+        if "startup" in parsed["facts"]:
+            assert not notes, f"{path.name} reported ready and was still called truncated"
+        if notes:
+            noted.add(path.name)
+    # The three hangs the corpus actually contains, and nothing else.
+    assert noted == {"a2-stuck-on-shm-broadcast.log", "qwen35-nvfp4-mtp.log",
+                     "qwen36-35b-fp8-eager.log"}

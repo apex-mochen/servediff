@@ -1491,6 +1491,12 @@ def _stage_scan(parsed: dict) -> tuple[str | None, str | None, list[str], int | 
     ladder = _stage_ladder(parsed)
     reached = None
     missing = None
+    # A startup begins by loading the weights. A file that opens at KV allocation or later
+    # was copied from the middle of a log, and "it stops before CUDA graph capture" would be
+    # a comment about the paste, not about the run: 91 bytes of MoE backend lines got told
+    # they lacked a capture stage they were never near.
+    if not any(key in facts for key in ladder[0][0]):
+        return None, None, [], None
     for keys, name in ladder:
         if any(key in facts for key in keys):
             if missing is None:
