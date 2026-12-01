@@ -3878,6 +3878,30 @@ def test_corpus_stage_notes_only_speak_about_startups_that_stopped():
             assert not notes, f"{path.name} reported ready and was still called truncated"
         if notes:
             noted.add(path.name)
-    # The three hangs the corpus actually contains, and nothing else.
+    # The four hangs the corpus actually contains, and nothing else.
     assert noted == {"a2-stuck-on-shm-broadcast.log", "qwen35-nvfp4-mtp.log",
-                     "qwen36-35b-fp8-eager.log"}
+                     "qwen36-35b-fp8-eager.log", "vllm-cpu-2x-epyc-9655.log"}
+
+
+def test_sglang_hang_before_ready_is_told_where_it_stopped(tmp_path, capsys):
+    """SGLang hangs too, and its log has none of vLLM's weight-loading lines.
+
+    The vLLM ladder needed `model_loading.*` to count a stage as reached, so an SGLang
+    startup that stopped after capture produced no note at all: the half of the corpus that
+    runs the other engine was told nothing exactly where the note matters most.
+    """
+    lines = SGLANG_CAPACITY_LOG.splitlines()
+    cut = next(i for i, line in enumerate(lines, 1) if "fired up" in line) - 1
+    short = tmp_path / "sglang-hang.log"
+    short.write_text("\n".join(lines[:cut]) + "\n", encoding="utf-8")
+
+    assert servediff.main(["show", str(short)]) == 0
+    out = capsys.readouterr().out
+    assert "the log stops after CUDA graph capture" in out
+    assert "no line for server ready" in out
+
+    # The complete log says nothing about stopping.
+    full = tmp_path / "sglang-ready.log"
+    full.write_text(SGLANG_CAPACITY_LOG, encoding="utf-8")
+    assert servediff.main(["show", str(full)]) == 0
+    assert "the log stops after" not in capsys.readouterr().out

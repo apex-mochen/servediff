@@ -1461,22 +1461,44 @@ _STARTUP_STAGES: list[tuple[tuple[str, ...], str]] = [
 ]
 
 
+_SGLANG_STARTUP_STAGES: list[tuple[tuple[str, ...], str]] = [
+    # SGLang's log has no vLLM-shaped weight-loading fact, so the pool it allocates is the
+    # first stage this ladder can see. That is also the first number a hung SGLang startup
+    # is asked about — how many tokens it sized itself for.
+    (("kv_cache.tokens", "kv_cache.memory_gib"), "KV cache allocation"),
+    (("cuda_graph.captures", "cuda_graph.capture_s"), "CUDA graph capture"),
+    (("startup",), "server ready"),
+]
+
+
 def _stage_ladder(parsed: dict) -> list[tuple[tuple[str, ...], str]]:
     """The stages this run could have printed.
 
     A CPU-only backend has no CUDA graphs to capture, so the GPU ladder would name a stage
     that was never a step for it: every CPU log cut before `ready` would be told it lacks
-    a capture line it was never going to print.
+    a capture line it was never going to print. SGLang prints none of vLLM's weight-loading
+    facts, so the vLLM ladder left every SGLang hang silent — the other half of the corpus.
     """
+    if parsed.get("engine") == "sglang":
+        ladder = _SGLANG_STARTUP_STAGES
+    elif parsed.get("engine") == "vllm":
+        ladder = _STARTUP_STAGES
+    else:
+        facts = parsed["facts"]
+        ladder = (_STARTUP_STAGES
+                  if any(key in facts for key in ("model_loading.seconds", "model_loading.gib",
+                                                  "weights.load_s"))
+                  else _SGLANG_STARTUP_STAGES)
     if "kv_cache.cpu_node" in parsed["facts"] or "kv_cache.cpu_tokens" in parsed["facts"]:
-        return [row for row in _STARTUP_STAGES if row[1] != "CUDA graph capture"]
-    return _STARTUP_STAGES
+        ladder = [row for row in ladder if row[1] != "CUDA graph capture"]
+    return ladder
 
 
 def _stage_of(key: str) -> str | None:
-    for keys, name in _STARTUP_STAGES:
-        if key in keys:
-            return name
+    for stages in (_STARTUP_STAGES, _SGLANG_STARTUP_STAGES):
+        for keys, name in stages:
+            if key in keys:
+                return name
     return None
 
 
@@ -1491,12 +1513,12 @@ def _stage_scan(parsed: dict) -> tuple[str | None, str | None, list[str], int | 
     ladder = _stage_ladder(parsed)
     reached = None
     missing = None
-    # A startup begins by loading the weights. A file that opens at KV allocation or later
-    # was copied from the middle of a log, and "it stops before CUDA graph capture" would be
-    # a comment about the paste, not about the run: 91 bytes of MoE backend lines got told
-    # they lacked a capture stage they were never near.
-    if not any(key in facts for key in ladder[0][0]):
-        return None, None, [], None
+    # A startup leaves dozens of lines; a paste of two is not one anybody watched. Without
+    # this, 91 bytes of MoE backend lines were told they stopped before CUDA graph capture.
+    last = max((line for fact in facts.values() for line, _ in fact.evidence
+                if isinstance(line, int)), default=None)
+    if last is not None and last < 3:
+        return None, None, [], last
     for keys, name in ladder:
         if any(key in facts for key in keys):
             if missing is None:
