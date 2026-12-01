@@ -1064,22 +1064,30 @@ def _normalize(raw: str) -> str:
 
 
 _SGLANG_SELF_ID = re.compile(r"^sglang: \S")
+_VLLM_SELF_ID = re.compile(r"^vLLM Version\s*:")
+_SELF_ID = (("sglang", _SGLANG_SELF_ID), ("vllm", _VLLM_SELF_ID))
 
 
 def _engine_named_by(facts: dict) -> str | None:
     """The engine a log names about itself, in a line only that engine prints.
 
     Detection reads a banner: `server_args=` means SGLang, a `vllm` traceback frame means
-    vLLM. An env dump from a Mac prints `sglang: 0.5.24.dev...` and nothing engine-shaped
-    at all, so `show` listed twenty facts with no `engine` row — and `diff` against an
-    SGLang log that did carry one marked `engine` as a one-sided difference.
+    vLLM. An env dump prints neither — `sglang: 0.5.24.dev...` and `vLLM Version : 0.33.0`
+    are the only lines that say which engine this is — so `show` listed thirty facts with
+    no `engine` row, and `diff` against a log that did carry one called `engine` a
+    one-sided difference. No fixture carries both lines, so a log that printed both would
+    be a log about two engines rather than a guess.
     """
     version = facts.get("engine.version")
     if version is None:
         return None
+    named = set()
     for _, text in version.evidence:
-        if _SGLANG_SELF_ID.match(text):
-            return "sglang"
+        for name, pattern in _SELF_ID:
+            if pattern.match(text):
+                named.add(name)
+    if len(named) == 1:
+        return named.pop()
     return None
 
 

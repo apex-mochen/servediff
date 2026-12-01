@@ -3570,6 +3570,30 @@ def test_an_env_dump_that_names_its_engine_only_in_the_version_line_is_still_nam
     assert parsed["facts"]["engine"].value == "sglang"
 
 
+def test_a_collectenv_dump_that_names_its_engine_in_the_version_block_is_still_named():
+    # Same gap on the other side: `servediff env`-style and `collect_env` dumps print
+    # `vLLM Version : 0.33.0`, no banner and no traceback frame. Thirty facts came out
+    # without an `engine` row, so two dumps of different versions compared as if one
+    # side were silent rather than as two vLLM runs.
+    text = ("Collecting environment information...\n"
+            "vLLM Version                 : 0.33.0\n"
+            "vLLM Build Flags:\n"
+            "CUDA Archs: Not Set; ROCm: Disabled; XPU: Disabled\n")
+    parsed = servediff.parse(text)
+    assert parsed["engine"] == "vllm"
+    assert parsed["facts"]["engine"].value == "vllm"
+
+
+def test_a_log_that_names_two_engines_is_not_guessed_into_either():
+    # Both lines in one file is a log about two engines — a wrapper around a server, or a
+    # paste of two runs. Naming one of them would put every fact of the other run on the
+    # wrong side of a diff, so the row stays absent instead.
+    text = ("sglang: 0.5.20\n"
+            "vLLM Version                 : 0.33.0\n")
+    parsed = servediff.parse(text)
+    assert "engine" not in parsed["facts"]
+
+
 def test_sglang_staging_buffers_and_its_library_block_are_facts():
     # SGLang's PD-disaggregation path allocates KV staging buffers line by line; four 896 MiB
     # allocations are 3.5 GiB of the card that no argument mentions. The same block says it
