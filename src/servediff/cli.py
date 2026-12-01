@@ -1574,6 +1574,30 @@ def horizon_notes(parsed: dict, rows: list[dict], one_sided: str) -> list[str]:
             " --skip-absent compares only what both files could print"]
 
 
+_COUNTER_FACTS = ("shm.broadcast_stalls", "shm.broadcast_wait_s")
+
+
+def bounds_notes(parsed: dict, rows: list[dict]) -> list[str]:
+    """Say that a count from a file that ends early is a lower bound, not a measurement.
+
+    `shm.broadcast_stalls` counts the waits a file contains and `shm.broadcast_wait_s` sums
+    them, so a log that stops after thirteen of them reports 13 and 780 s while the startup
+    is still waiting. Diffed against a run that waited 49 minutes, both rows come back
+    `changed` - the one number a stalled startup is judged by, printed as a difference when
+    it is only a shorter file.
+    """
+    if "startup" in parsed["facts"]:
+        return []
+    keys = [key for key in _COUNTER_FACTS if key in parsed["facts"]]
+    if not keys:
+        return []
+    if not any(row["key"] in keys and row["status"] != "same" for row in rows):
+        return []
+    return [f"{' and '.join(keys)} count the waits this file contains: the run was still"
+            " waiting when the log ended, so a smaller number here is a shorter file, not"
+            " a faster startup"]
+
+
 def stall_notes(parsed: dict) -> list[str]:
     """Multiply the two numbers a stalled startup prints, because nobody does it.
 
@@ -3143,6 +3167,7 @@ def _run(argv=None) -> int:
         beyond = horizon_notes(parsed, rows, "only_candidate" if side == "baseline"
                                else "only_baseline")
         notes.extend(f"{side}: {note}" for note in beyond)
+        notes.extend(f"{side}: {note}" for note in bounds_notes(parsed, rows))
     if args.against is not None:
         notes.append(f"the baseline is {len(a['facts'])} fact(s) recorded from an earlier log,"
                      " not a log: anything it never recorded cannot be compared, so it shows as <absent>")

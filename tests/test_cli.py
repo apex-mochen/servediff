@@ -3849,6 +3849,8 @@ def test_diff_calls_a_file_end_a_file_end_not_a_difference(tmp_path, capsys):
     assert "baseline: the file ends after torch.compile" in out
     assert "before KV cache allocation" in out
     assert "startup certainly past it" in out
+    # A counter from a file that ends mid-wait is a lower bound, not a measurement.
+    assert "is a shorter file, not a faster startup" in out
 
     # The same pair with --skip-absent drops the one-sided rows and keeps the two that both
     # files printed (the stall counters, which stop counting where the short file ends).
