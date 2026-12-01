@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The environment dump is a log too</title>
+<meta name="description" content="When a server misbehaves, people paste the output of collectenv.py into the issue. It reads like a wall of versions — but it is the same kind of object as any other startup log: a handful of numbered lines, each one a st">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/an-env-dump-is-a-log-too.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="The environment dump is a log too">
+<meta property="og:description" content="When a server misbehaves, people paste the output of collectenv.py into the issue. It reads like a wall of versions — but it is the same kind of object as any other startup log: a handful of numbered lines, each one a st">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/an-env-dump-is-a-log-too.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The environment dump is a log too">
+<meta name="twitter:description" content="When a server misbehaves, people paste the output of collectenv.py into the issue. It reads like a wall of versions — but it is the same kind of object as any other startup log: a handful of numbered lines, each one a st">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>The environment dump is a log too</h1>
+<p>When a server misbehaves, people paste the output of <code>collect_env.py</code> into the issue. It reads like
+a wall of versions — but it is the same kind of object as any other startup log: a handful of
+numbered lines, each one a statement about what the process could see. <code>servediff show</code> reads it
+that way, and <code>diff</code> compares two of them the way it compares two startup logs.</p>
+<pre><code class="language-text">$ servediff show sglang-0.5.20-env-dump.log
+engine                           sglang                                                       line 9
+engine.version                   0.5.20                                                       line 9
+env.cuda_driver                  580.126.09                                                   line 7
+env.lib.flashinfer_cubin         Module Not Found                                             line 12
+env.lib.flashinfer_jit_cache     Module Not Found                                             line 13
+env.pip.flashinfer-python        0.6.18                                                       line 11
+env.pip.sglang-kernel            0.4.7                                                        line 10
+env.pip.transformers             5.12.1                                                       line 15
+</code></pre>
+<p>Every row says which line it came from, including the row that says which engine this is. An env
+dump never prints <code>server_args=</code>, so for a long time these dumps came out with no <code>engine</code> row at
+all — and a diff against a log that did carry one reported <code>engine</code> as a fact one side was missing.
+Now <code>sglang: 0.5.20</code> and <code>vLLM Version : 0.32.0</code> count as the engine naming itself.</p>
+<h2>Two dumps, twenty-three differences</h2>
+<p>The interesting case is not one dump. It is two — the run that worked and the run that did not:</p>
+<pre><code class="language-text">$ servediff diff vllm-0.30.0-gvisor-cuda-collectenv.log vllm-0.32.0-cuda-collectenv.log
+note: versions differ: 0.30.0 vs 0.32.0: a fact that appears on one side only may be a line this
+release started or stopped printing, not a setting you changed
+
+fact                             baseline                                 candidate                                status
+engine.version                   0.30.0                                   0.32.0                                   changed
+env.os                           Debian GNU/Linux 12 (bookworm) (x86_64)   Ubuntu 24.04.3 LTS (x86_64)              changed
+env.pip.flashinfer-python        0.6.18.post1                              0.7.0.post1                              changed
+env.pip.numpy                    2.3.5                                     2.2.6                                    changed
+env.pip.torch                    2.13.0                                    2.13.0+cu130                             changed
+env.python                       3.12.14                                   3.12.3                                   changed
+env.var.NVIDIA_DRIVER_CAPABILITIES all                                       compute,utility                          changed
+env.var.CUDA_VERSION             &lt;absent&gt;                                  13.0.2                                   only_candidate
+env.var.TORCH_CUDA_ARCH_LIST     &lt;absent&gt;                                  7.5 8.0 8.6 8.9 9.0 10.0 12.0           only_candidate
+gpu.model                        NVIDIA L4                                 &lt;absent&gt;                                 only_baseline
+23 difference(s); 6 fact(s) identical. Absent means the log did not print it, not that it was off.
+</code></pre>
+<p>Twenty-three differences is not a finding; it is a reading list. Most of them are the base image: a
+different distro, a different driver, a Dockerfile that exports <code>CUDA_VERSION</code> and
+<code>TORCH_CUDA_ARCH_LIST</code> and the older one does not. Two of them are worth a second look:</p>
+<ul>
+<li><code>env.pip.torch 2.13.0</code> against <code>2.13.0+cu130</code>. Same version number, different wheel. A pin that
+  says <code>torch==2.13.0</code> installs either one depending on the index it resolves against, so "we run
+  the same versions" can be true in <code>requirements.txt</code> and false in the process.</li>
+<li><code>env.pip.flashinfer-python 0.6.18.post1</code> against <code>0.7.0.post1</code>, with
+  <code>env.var.TORCH_CUDA_ARCH_LIST</code> present only on the newer side. The kernels compiled for a list of
+  architectures are not the kernels compiled for the card in the box.</li>
+</ul>
+<p>The tool does not decide which of the twenty-three matter. It puts a line number on every one of
+them and says which side never printed it, which is what makes the reading list short instead of
+infinite.</p>
+<h2>A dump of one engine against a dump of the other</h2>
+<p>SGLang dumps and vLLM dumps land in the same issue tracker and the file names look alike, so
+sooner or later someone diffs one against the other without meaning to. <code>diff</code> now says so before
+the table:</p>
+<pre><code class="language-text">$ servediff diff sglang-0.5.20-env-dump.log vllm-0.32.0-cuda-collectenv.log
+note: comparing sglang with vllm; only shared facts line up
+</code></pre>
+<p>and <code>engine</code> is an ordinary row in that table (<code>sglang</code> against <code>vllm</code>, <code>changed</code>), not an
+assumption the reader has to make from the title of the issue.</p>
+<h2>What an env dump cannot tell you</h2>
+<ul>
+<li>Values are what the variables were set to when the dump ran. <code>VLLM_USE_FLASHINFER_SAMPLER=0</code> in
+  the shell says nothing about which sampler the engine used after its own checks.</li>
+<li><code>&lt;absent&gt;</code> means the line was not printed. On a run that used a different entry point it usually
+  means the variable was never exported, not that the feature was off.</li>
+<li>Package versions do not predict throughput. The dump narrows the search; it does not answer the
+  performance question — that needs an A/B run.</li>
+</ul>
+<p>Reproduce any of this with the fixtures in the repository:</p>
+<pre><code class="language-text">servediff show tests/fixtures/sglang-0.5.20-env-dump.log
+servediff diff tests/fixtures/vllm-0.30.0-gvisor-cuda-collectenv.log tests/fixtures/vllm-0.32.0-cuda-collectenv.log
+servediff diff tests/fixtures/sglang-0.5.20-env-dump.log tests/fixtures/vllm-0.32.0-cuda-collectenv.log
+</code></pre>
+</body>
+</html>
