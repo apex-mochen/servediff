@@ -934,6 +934,9 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   ready` among them —
   [writeups/a-log-that-stops-is-not-a-difference.md](https://github.com/apex-mochen/servediff/blob/main/writeups/a-log-that-stops-is-not-a-difference.md)
   shows that table and the note that now names the horizon instead.
+- A `collect_env` dump is a log too, and two of them differ in twenty-three places at once —
+  [writeups/an-env-dump-is-a-log-too.md](https://github.com/apex-mochen/servediff/blob/main/writeups/an-env-dump-is-a-log-too.md)
+  shows which of those differences are the base image and which two are worth a second look.
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
   error string it is about.
