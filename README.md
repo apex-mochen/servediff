@@ -925,10 +925,15 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   [writeups/empty-corpus-passes-the-gate.md](https://github.com/apex-mochen/servediff/blob/main/writeups/empty-corpus-passes-the-gate.md)
   shows the green result that measured nothing, and the CI step it broke first.
 - A rule that never fires looks exactly like a rule that works: both answer "no fact"
-  on every log you have. Of the 199 rules in the table, 185 fire somewhere in the 71-log
-  corpus and 14 do not —
+  on every log you have. Of the 201 rules in the table, 186 fire somewhere in the 71-log
+  corpus and 15 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
   names them, and `tools/rule_coverage.py` prints the zero-hit positions.
+- The most common reason two startup logs disagree is that one of them ends: a diff of a
+  hung run against a healthy one listed seven rows that were one file ending, `startup:
+  ready` among them —
+  [writeups/a-log-that-stops-is-not-a-difference.md](https://github.com/apex-mochen/servediff/blob/main/writeups/a-log-that-stops-is-not-a-difference.md)
+  shows that table and the note that now names the horizon instead.
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
   error string it is about.
@@ -985,8 +990,8 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   The "two ways to say the same thing" checks are the shape that shipped in 0.4.107 and
   0.4.108, rotations is 0.4.109's, and each fails on the code from before its fix.
 - `python tools/rule_coverage.py --repo .` — walks every log in the corpus through the same
-  matching path `parse()` uses and counts, per rule position, how many lines matched. **185
-  of 199 rules fire somewhere in the corpus; the other 14 are named** — rules written for
+  matching path `parse()` uses and counts, per rule position, how many lines matched. **186
+  of 201 rules fire somewhere in the corpus; the other 15 are named** — rules written for
   error messages no paste here contains (CUDA OOM, a `.so` that would not import, a worker
   that died). `tests/test_rule_coverage.py` holds one synthetic line per unreached rule and
   fails if a new rule has neither a corpus hit nor such a line, so a rule cannot be added
