@@ -3502,6 +3502,39 @@ def test_show_points_at_repeats_when_the_cadence_is_the_problem():
     assert "servediff repeats <log>" not in quiet.stderr
 
 
+def test_the_show_hint_reads_cadence_without_stripping_a_message_off_every_line(monkeypatch):
+    # `show` needs the count and the cadence for one stderr line; it never prints the text.
+    # Stripping five preamble patterns off every line of a 39 MB log to build sample text
+    # nobody reads was 5.3 s of a 12.5 s `show`. groups() asks for detail=False and must
+    # stop paying per line; report() still pays, because its output shows the text.
+    from servediff import repeats as repeatsmod
+
+    real = repeatsmod.message
+    calls: list[str] = []
+
+    def counting(line):
+        calls.append(line)
+        return real(line)
+
+    monkeypatch.setattr(repeatsmod, "message", counting)
+    text = "\n".join(
+        f"11:00:{i % 60:02d} INFO 11-30 11:00:{i % 60:02d} waiting for a shared memory"
+        f" broadcast block in the plain-{i}-marker test" for i in range(120))
+
+    lines, found = repeatsmod.groups(text)
+    assert lines == 120
+    assert found and found[0]["count"] == 120
+    # One miss in the digits-free stamp cache, not one call per line.
+    assert len(calls) == 1, calls
+    # The sample falls back to the shape, which is what a caller without detail asks for.
+    assert found[0]["sample"] == found[0]["message"]
+
+    calls.clear()
+    repeatsmod.report(Path("one.log"), text)
+    # report() pays again for the first _MARK_LIMIT lines of a shape, which is what it shows.
+    assert len(calls) >= 60, len(calls)
+
+
 def test_sglang_staging_buffers_and_its_library_block_are_facts():
     # SGLang's PD-disaggregation path allocates KV staging buffers line by line; four 896 MiB
     # allocations are 3.5 GiB of the card that no argument mentions. The same block says it

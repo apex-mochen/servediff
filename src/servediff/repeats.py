@@ -125,12 +125,19 @@ def _clock_text(seconds: float | None) -> str:
 
 
 def groups(text: str, min_count: int = 2) -> tuple[int, list[dict]]:
-    """(lines read, repeated shapes with count >= min_count), ordered by count then shape."""
-    lines, _, found = _scan(text, min_count)
+    """(lines read, repeated shapes with count >= min_count), ordered by count then shape.
+
+    Count and cadence only: the sample text is the shape, not a line. `show` reads this
+    answer to say one line on stderr ("this log repeats one message N times at X s"), and
+    stripping a preamble off every line of a 39 MB log to produce text the caller never
+    prints was 5.3 s of a 12.5 s `show` — 42%. `report` still passes `detail=True`.
+    """
+    lines, _, found = _scan(text, min_count, detail=False)
     return lines, found
 
 
-def _scan(text: str, min_count: int = 2) -> tuple[int, dict, list[dict]]:
+def _scan(text: str, min_count: int = 2,
+          detail: bool = True) -> tuple[int, dict, list[dict]]:
     """One pass over the log: (lines read, every shape's bucket, the repeated shapes).
 
     `report` needs the buckets as well as the repeats — the "was anything else printed during
@@ -161,7 +168,7 @@ def _scan(text: str, min_count: int = 2) -> tuple[int, dict, list[dict]]:
                 # the text of 1.4 million lines in memory. A shape already printed 64 times
                 # is not the one to show as a sample, and skipping it keeps the per-line cost
                 # of a 227 MB log where it was (+11% measured before this cap).
-                if bucket["count"] <= _MARK_LIMIT:
+                if detail and bucket["count"] <= _MARK_LIMIT:
                     marks = bucket["marks"]
                     if body is None:
                         body = message(part)
@@ -169,7 +176,7 @@ def _scan(text: str, min_count: int = 2) -> tuple[int, dict, list[dict]]:
                         marks.append((clock, body))
                         if len(marks) > 8:
                             del marks[1:-3]
-            if len(bucket["samples"]) < 4:
+            if detail and len(bucket["samples"]) < 4:
                 if body is None:
                     body = message(part)
                 if body and body not in bucket["samples"]:
