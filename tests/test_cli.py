@@ -3502,6 +3502,28 @@ def test_show_points_at_repeats_when_the_cadence_is_the_problem():
     assert "servediff repeats <log>" not in quiet.stderr
 
 
+def test_the_truncated_cpu_run_diff_is_the_table_the_writeup_prints(tmp_path):
+    # writeups/a-log-that-stops-is-not-a-difference.md prints this table as the whole point
+    # of the note: 7 one-sided rows and "7 difference(s); 53 fact(s) identical" for the CPU
+    # run stopped at line 121. A public note quoting a number nothing checks goes wrong at
+    # the next rule change, silently.
+    full = FIX / "full-cpu-2026-11" / "vllm-0.34.0rc1-cpu-avx2-qwen3.5.log"
+    lines = full.read_text(encoding="utf-8").splitlines()
+    hung = tmp_path / "head121.log"
+    hung.write_text("\n".join(lines[:121]), encoding="utf-8")
+    out = subprocess.run([sys.executable, "-m", "servediff", "diff", str(hung), str(full)],
+                         capture_output=True, text=True)
+    everything = out.stdout + out.stderr
+    assert "7 difference(s); 53 fact(s) identical" in out.stdout, out.stdout[-400:]
+    rows = [line.split()[0] for line in out.stdout.splitlines() if "only_candidate" in line]
+    assert rows == ["api.chat_template_order", "compile.inductor_disabled", "server.bind",
+                    "server.scale_out", "server.tasks",
+                    "serving.chat_template_content_format", "startup"], rows
+    assert ("the file ends after KV cache allocation at line 121, before server ready"
+            in everything), everything[-600:]
+    assert "startup certainly past it" in everything
+
+
 def test_the_show_hint_reads_cadence_without_stripping_a_message_off_every_line(monkeypatch):
     # `show` needs the count and the cadence for one stderr line; it never prints the text.
     # Stripping five preamble patterns off every line of a 39 MB log to build sample text

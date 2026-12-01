@@ -16,12 +16,12 @@ startup                          <absent> ready                                 
 7 difference(s); 53 fact(s) identical. Absent means the log did not print it, not that it was off.
 ```
 
-Seven rows, so seven differences — except six of them are not differences at all. The
-hung file stops at line 79, right after `torch.compile`. Everything below that line in
-the healthy run — the pool it allocated, the concurrency it allowed, and `startup: ready`
-— was never printed in the other file, because the other file ends before those stages.
-The table lists them as facts one run had and the other lacked, which is true of the
-file and false of the run.
+Seven rows, so seven differences — except six of them are not differences at all. That
+hung file is the same corpus run stopped at line 121, just after it allocated its pool.
+Everything below that line in the healthy run — the server block it bound, the tasks it
+registered, the chat-template form it chose, and `startup: ready` — was never printed in
+the other file, because the other file ends before those lines. The table lists them as
+facts one run had and the other lacked, which is true of the file and false of the run.
 
 The row that matters is `startup: ready`. That is the question the diff was made to
 answer ("did it ever come up?"), and it comes back as a one-line row between five others
@@ -58,7 +58,7 @@ The fifth stage, the ladder and the two notes below land in the release after 0.
 
 ## What `diff` says now
 
-The comparison itself names the horizon:
+The comparison itself names the horizon. On the same run stopped earlier, at line 79:
 
 ```
 note: baseline: the file ends after torch.compile at line 79, before KV cache allocation: a one-sided row is a
