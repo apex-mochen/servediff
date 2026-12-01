@@ -1445,10 +1445,63 @@ def _startup_warnings(side: str, parsed: dict) -> list[str]:
 
 _STARTUP_STAGES: list[tuple[tuple[str, ...], str]] = [
     (("model_loading.seconds", "model_loading.gib"), "model loading"),
-    (("compile.graph_s", "compile.total_s"), "torch.compile"),
-    (("kv_cache.tokens", "kv_cache.memory_gib"), "KV cache allocation"),
-    (("cuda_graph.captures", "cuda_graph.capture_s"), "CUDA graph capture"),
+    (("compile.graph_s", "compile.total_s", "compile.warmup_s"), "torch.compile"),
+    # Both the GPU and the CPU rows count here: a CPU-only run allocates its pool with
+    # `cpu_node` / `cpu_tokens` lines and never prints `Available KV cache memory`, so
+    # matching on the GPU key alone read a CPU log as "still at torch.compile".
+    (("kv_cache.tokens", "kv_cache.memory_gib", "kv_cache.cpu_node",
+     "kv_cache.cpu_tokens", "kv_cache.group_sizes", "kv_cache.max_concurrency"),
+     "KV cache allocation"),
+    (("cuda_graph.captures", "cuda_graph.capture_s", "cuda_graph.capture_gib"),
+     "CUDA graph capture"),
+    # Capture is the last stage a hang can sit in and still leave a log that ends on a
+    # confident line: "Breakable CUDA graph enabled" and nothing after it is a startup that
+    # was still capturing, so `ready` is a stage worth naming, not just the absence of a flag.
+    (("startup",), "server ready"),
 ]
+
+
+def _stage_ladder(parsed: dict) -> list[tuple[tuple[str, ...], str]]:
+    """The stages this run could have printed.
+
+    A CPU-only backend has no CUDA graphs to capture, so the GPU ladder would name a stage
+    that was never a step for it: every CPU log cut before `ready` would be told it lacks
+    a capture line it was never going to print.
+    """
+    if "kv_cache.cpu_node" in parsed["facts"] or "kv_cache.cpu_tokens" in parsed["facts"]:
+        return [row for row in _STARTUP_STAGES if row[1] != "CUDA graph capture"]
+    return _STARTUP_STAGES
+
+
+def _stage_of(key: str) -> str | None:
+    for keys, name in _STARTUP_STAGES:
+        if key in keys:
+            return name
+    return None
+
+
+def _stage_scan(parsed: dict) -> tuple[str | None, str | None, list[str], int | None]:
+    """Return (last stage before the first gap, first stage after it, stages after it, last line).
+
+    The horizon is the *first* gap, not the last stage that happened to print: a log that
+    skipped torch.compile and then allocated KV has still ended at compile, and saying
+    "stops after KV cache allocation" there would move the file's end forward.
+    """
+    facts = parsed["facts"]
+    ladder = _stage_ladder(parsed)
+    reached = None
+    missing = None
+    for keys, name in ladder:
+        if any(key in facts for key in keys):
+            if missing is None:
+                reached = name
+        elif reached is not None and missing is None:
+            missing = name
+    names = [name for _, name in ladder]
+    after = names[names.index(reached) + 1:] if reached in names else []
+    last = max((line for fact in facts.values() for line, _ in fact.evidence
+                if isinstance(line, int)), default=None)
+    return reached, missing, after, last
 
 
 def stage_notes(parsed: dict) -> list[str]:
@@ -1458,23 +1511,39 @@ def stage_notes(parsed: dict) -> list[str]:
     looks healthy; the missing `kv_cache.*` is exactly the question "did it reach
     allocation?", and silence read as completeness is how a truncated file answers it wrong.
     """
-    facts = parsed["facts"]
-    if "startup" in facts:
+    if "startup" in parsed["facts"]:
         return []
-    reached = None
-    missing = None
-    for keys, name in _STARTUP_STAGES:
-        if any(key in facts for key in keys):
-            reached = name
-        elif reached is not None and missing is None:
-            missing = name
+    reached, missing, _after, last = _stage_scan(parsed)
     if reached is None or missing is None:
         return []
-    last = max((line for fact in facts.values() for line, _ in fact.evidence
-                if isinstance(line, int)), default=None)
     where = f" at line {last}" if last is not None else ""
     return [f"the log stops after {reached}{where}: no line for {missing} — a startup that"
             " ends here says nothing about what came after it"]
+
+
+def horizon_notes(parsed: dict, rows: list[dict], one_sided: str) -> list[str]:
+    """Say that one-sided rows can be a file ending, not a fact that changed.
+
+    Two logs pasted side by side are usually one working run and one that died. If the
+    shorter one was cut before `ready`, every fact the healthy run printed afterwards shows
+    up as `only_candidate`, and a reader takes seven of those for seven differences while
+    one of them — `startup: ready` — is the whole question they came to ask. The rows are
+    real, but they sit after the last line of a file, so nothing printed them on that side.
+    """
+    if "startup" in parsed["facts"]:
+        return []  # a run that reported ready has no horizon to name
+    if not any(row["status"] == one_sided for row in rows):
+        return []
+    reached, missing, after, last = _stage_scan(parsed)
+    if reached is None or missing is None:
+        return []
+    certain = [row["key"] for row in rows
+               if row["status"] == one_sided and _stage_of(row["key"]) in after]
+    where = f" at line {last}" if last is not None else ""
+    named = f" ({', '.join(certain)} certainly past it)" if certain else ""
+    return [f"the file ends after {reached}{where}, before {missing}: a one-sided row is a"
+            f" fact the other file printed later{named}, not a fact this one lacked —"
+            " --skip-absent compares only what both files could print"]
 
 
 def stall_notes(parsed: dict) -> list[str]:
@@ -3043,6 +3112,9 @@ def _run(argv=None) -> int:
             if narrowed and not only_matches(key, args.only):
                 continue
             notes.append(f"{side}: {note}")
+        beyond = horizon_notes(parsed, rows, "only_candidate" if side == "baseline"
+                               else "only_baseline")
+        notes.extend(f"{side}: {note}" for note in beyond)
     if args.against is not None:
         notes.append(f"the baseline is {len(a['facts'])} fact(s) recorded from an earlier log,"
                      " not a log: anything it never recorded cannot be compared, so it shows as <absent>")

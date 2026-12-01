@@ -3806,3 +3806,57 @@ def test_show_says_where_a_truncated_startup_stops(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "the log stops after" not in out
     assert "startup" in out
+
+
+def test_show_names_ready_as_the_stage_a_silent_hang_never_reached(tmp_path, capsys):
+    """The vLLM #70803 shape: capture printed a clean line, then the log simply stops.
+
+    Four stages ended at "CUDA graph capture", which is also the last stage that has a
+    line of its own — so a startup that hangs *inside* capture looked like a startup that
+    had finished every stage it knew about and stopped talking. Naming `ready` as a stage
+    is what turns silence into "this file never got past capture".
+    """
+    source = Path(__file__).parent / "fixtures" / "vllm-0.33.0-real-rtx4060.log"
+    lines = source.read_text(encoding="utf-8").splitlines()
+    cut = next(i for i, line in enumerate(lines, 1) if "Graph capturing finished" in line) + 1
+    short = tmp_path / "capture-then-silence.log"
+    short.write_text("\n".join(lines[:cut]) + "\n", encoding="utf-8")
+
+    assert servediff.main(["show", str(short)]) == 0
+    out = capsys.readouterr().out
+    assert "the log stops after CUDA graph capture" in out
+    assert "no line for server ready" in out
+    assert f"at line {cut}" in out
+
+
+def test_diff_calls_a_file_end_a_file_end_not_a_difference(tmp_path, capsys):
+    """A hung run and a healthy one differ in where the file ends before anything else.
+
+    Cut a healthy log before KV allocation and diff it against itself: seven rows come back
+    `only_candidate`, one of them `startup: ready`, and the table reads as seven settings
+    the short run lacked. What actually happened is that the file stops at line N. The note
+    has to say that, and name the row that proves it.
+    """
+    full = (Path(__file__).parent / "fixtures" / "full-cpu-2026-11"
+            / "vllm-0.34.0rc1-cpu-avx2-qwen3.5.log")
+    lines = full.read_text(encoding="utf-8").splitlines()
+    cut = next(i for i, line in enumerate(lines, 1) if "GiB for KV cache" in line) - 1
+    short = tmp_path / "short.log"
+    short.write_text("\n".join(lines[:cut]) + "\n", encoding="utf-8")
+
+    assert servediff.main(["diff", str(short), str(full)]) == 1
+    out = capsys.readouterr().out
+    assert "baseline: the file ends after torch.compile" in out
+    assert "before KV cache allocation" in out
+    assert "startup certainly past it" in out
+
+    # The same pair with --skip-absent drops the one-sided rows and keeps the two that both
+    # files printed (the stall counters, which stop counting where the short file ends).
+    assert servediff.main(["diff", str(short), str(full), "--skip-absent"]) == 1
+    out = capsys.readouterr().out
+    assert "difference(s) skipped because one side never printed" in out
+    assert "shm.broadcast_stalls" in out
+
+    # Two complete runs have no horizon, so the note never appears.
+    assert servediff.main(["diff", str(full), str(full)]) == 0
+    assert "the file ends after" not in capsys.readouterr().out
