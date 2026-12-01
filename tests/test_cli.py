@@ -3557,6 +3557,19 @@ def test_the_show_hint_reads_cadence_without_stripping_a_message_off_every_line(
     assert len(calls) >= 60, len(calls)
 
 
+def test_an_env_dump_that_names_its_engine_only_in_the_version_line_is_still_named():
+    # Detection reads a banner: `server_args=` means SGLang, a vLLM traceback frame means
+    # vLLM. An env dump prints neither, so `show` listed twenty facts without an `engine`
+    # row and `diff` against another SGLang log called `engine` a one-sided difference.
+    # `sglang: 0.5.24...` at the start of a line is the engine naming itself.
+    text = ("Python: 3.12.3 (v3.12.3:f6650f9ad7)\n"
+            "sglang: 0.5.24.dev933+gcbbc6b67f\n"
+            "flashinfer_python: Module Not Found\n")
+    parsed = servediff.parse(text)
+    assert parsed["engine"] == "sglang"
+    assert parsed["facts"]["engine"].value == "sglang"
+
+
 def test_sglang_staging_buffers_and_its_library_block_are_facts():
     # SGLang's PD-disaggregation path allocates KV staging buffers line by line; four 896 MiB
     # allocations are 3.5 GiB of the card that no argument mentions. The same block says it

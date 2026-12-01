@@ -1063,6 +1063,26 @@ def _normalize(raw: str) -> str:
     return line
 
 
+_SGLANG_SELF_ID = re.compile(r"^sglang: \S")
+
+
+def _engine_named_by(facts: dict) -> str | None:
+    """The engine a log names about itself, in a line only that engine prints.
+
+    Detection reads a banner: `server_args=` means SGLang, a `vllm` traceback frame means
+    vLLM. An env dump from a Mac prints `sglang: 0.5.24.dev...` and nothing engine-shaped
+    at all, so `show` listed twenty facts with no `engine` row — and `diff` against an
+    SGLang log that did carry one marked `engine` as a one-sided difference.
+    """
+    version = facts.get("engine.version")
+    if version is None:
+        return None
+    for _, text in version.evidence:
+        if _SGLANG_SELF_ID.match(text):
+            return "sglang"
+    return None
+
+
 def parse(text: str) -> dict:
     facts: dict[str, Fact] = {}
     args: dict = {}
@@ -1158,6 +1178,8 @@ def parse(text: str) -> dict:
     card = facts.pop("gpu.card", None)
     if card is not None and "gpu.model" not in facts:
         facts["gpu.model"] = card
+    if engine is None:
+        engine = _engine_named_by(facts)
     if engine:
         facts.setdefault("engine", Fact()).add(engine, 0, "(detected from log format)")
     for name, (vllm_key, sglang_key, transform) in SHARED_ARGS.items():
