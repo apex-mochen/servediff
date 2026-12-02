@@ -71,8 +71,9 @@ where the last one did".
 ## Where to look next
 
 - `servediff explain kv_cache.available_gib` and `… needed_gib` say what each side means and
-  what it cannot answer; `model.max_len_fit` is the length at the concurrency the message
-  assumes, not at your `--max-num-seqs`.
+  what it cannot answer — in 0.4.117 both fall back to the `kv_cache` family page; the per-key
+  entries ship with the next release. `model.max_len_fit` is the length at the concurrency the
+  message assumes, not at your `--max-num-seqs`.
 - If you have two failing runs — say one before a fix and one after — `servediff diff a.log
   b.log` puts `available_gib`, `needed_gib` and `max_len_fit` in one table and marks the ones
   that moved, so "the fix bought 0.2 GiB" is a row, not an impression.
