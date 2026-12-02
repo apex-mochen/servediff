@@ -850,6 +850,20 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # end on purpose: tests/test_rule_coverage.py indexes SYNTHETIC by rule position.
     (re.compile(r"Breakable CUDA graph (enabled|disabled)"),
      lambda m: [("cuda_graph.breakable", m[1])]),
+    # The KV cache block size vLLM 0.34 picks per backend: the indexer backend of a sparse
+    # MLA model (DeepSeek V3.2) prints its own number, and it is not the attention page size
+    # a `kv_cache.tokens` reading implies. #47934 diffed two GLM-5.2 runs that otherwise read
+    # the same and differed here; without a row, that line sat in `audit` as "worth a look"
+    # and a diff said nothing changed. Appended at the end on purpose: SEE the note above.
+    (re.compile(r"Setting kv cache block size to (\d+) for (\w+) backend"),
+     lambda m: [("kv_cache.backend_block_size", f"{m[1]} ({m[2]} backend)")]),
+    # `[transformers] Unrecognized keys in rope_parameters ...`: the model config carries rope
+    # keys this transformers build drops, so the rope type runs without them. #54559 (a model
+    # that hangs after the first request) prints this on both engines, and it is the only line
+    # in that capture that says something about rope; read as noise, the run looked unremarkable.
+    (re.compile(r"Unrecognized keys in `rope_parameters` for 'rope_type'='(\w+)': \{([^}]*)\}"),
+     lambda m: [("rope.ignored_keys",
+                 f"{m[2].replace(chr(39), '').strip()} (rope_type={m[1]})")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

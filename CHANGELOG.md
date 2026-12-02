@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.4.123
+
+Two setting lines that real pastes carried and the parser read as prose. Both came out of
+`audit` over the 45 log-shaped blocks this repo has probed in vLLM issues, not from a guess:
+of the 1 077 lines it called "worth a look", 24 were one of these two settings.
+
+```text
+$ servediff audit 47934-v32-indexer-block-size.log            # 0.4.122
+47934-v32-indexer-block-size.log: 4 unread line(s), 1 shape(s)
+  0 facts: not one configuration line in this file is recognised — an unread file is not a clean one
+  4 line(s) worth a look — no rule reads them …
+     4  INFO N-N N:N:N [interface.py:N] Setting kv cache block size to N for DEEPSEEK_VN_INDEXER backend.
+
+$ servediff audit 47934-v32-indexer-block-size.log            # 0.4.123
+47934-v32-indexer-block-size.log: 0 unread line(s), 0 shape(s)
+  nothing unread: every non-empty line matched a rule
+```
+
+The first is the indexer cache's block size (#47934, a 4×TP GLM MoE-DSA run): it is not the
+attention page size, so `kv_cache.tokens` / `kv_cache.dtype` / `kv_cache.layout` can agree
+across two runs while the page the sparse indexer reads differs.
+
+```text
+$ servediff show 47934-v32-indexer-block-size.log
+kv_cache.backend_block_size      64 (DEEPSEEK_V32_INDEXER backend)                            line 1
+```
+
+The second is rope configuration the model config asked for and this transformers build
+dropped (#54559, the multimodal hang report we replied to): both engines print it, and it was
+the only rope line in that capture.
+
+```text
+$ servediff show 54559-mrope-keys-ignored.log
+rope.ignored_keys                mrope_section, mrope_interleaved (rope_type=default)        line 1
+```
+
+Both patterns are narrow; neither line has any other reading, so a `diff` now reports the
+change that a memory or latency comparison between two otherwise identical runs hides:
+
+```text
+$ servediff diff indexer-128.log 47934-v32-indexer-block-size.log
+fact                             baseline                                   candidate                                  status
+kv_cache.backend_block_size      128 (DEEPSEEK_V32_INDEXER backend)         64 (DEEPSEEK_V32_INDEXER backend)          changed
+
+1 difference(s); 0 fact(s) identical. Absent means the log did not print it, not that it was off.
+```
+
+`audit` over the 45 probed blocks: 1 077 lines worth a look → 1 053. Fixtures are verbatim, one
+per issue, with `PROVENANCE-47934.md` and `PROVENANCE-54559.md`; 294 tests, 206 rules, 78 logs,
+282 fact keys.
+
 ## 0.4.122
 
 #69890 reduces an SM120 hang to three lines: two watchdogs and one configuration decision the

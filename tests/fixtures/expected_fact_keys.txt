@@ -178,6 +178,7 @@ kernel.ir_op.rms_norm
 kernel.jit_during_inference
 kv_cache.attention_block_size
 kv_cache.available_gib
+kv_cache.backend_block_size
 kv_cache.cpu_node
 kv_cache.dtype
 kv_cache.fp8_scaling
@@ -234,6 +235,7 @@ quant.kernel.config
 quant.kernel.nvfp4
 quant.kernel.selected
 ray.env_prefixes
+rope.ignored_keys
 sampling.ignored_with_spec
 sampling.overridden
 sampling.topk_topp_backend

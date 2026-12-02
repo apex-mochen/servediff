@@ -1,0 +1,4 @@
+(Worker_TP0 pid=14974) INFO 07-08 00:04:53 [interface.py:620] Setting kv cache block size to 64 for DEEPSEEK_V32_INDEXER backend.
+(Worker_TP3 pid=14977) INFO 07-08 00:04:54 [interface.py:620] Setting kv cache block size to 64 for DEEPSEEK_V32_INDEXER backend.
+(Worker_TP2 pid=14976) INFO 07-08 00:04:54 [interface.py:620] Setting kv cache block size to 64 for DEEPSEEK_V32_INDEXER backend.
+(Worker_TP1 pid=14975) INFO 07-08 00:04:54 [interface.py:620] Setting kv cache block size to 64 for DEEPSEEK_V32_INDEXER backend.

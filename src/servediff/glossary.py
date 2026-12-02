@@ -189,6 +189,26 @@ GLOSSARY: dict[str, Gloss] = {
         "the suggestion is derived from one profile pass; a suggestion quoted in an issue "
         "is that run's number, not a property of the model",
     ),
+    "kv_cache.backend_block_size": Gloss(
+        "The block size a single backend was told to use (`Setting kv cache block size to "
+        "N for <backend> backend`), printed per worker when the engine sizes caches "
+        "unevenly -- on a GLM MoE-DSA model (#47934) the backend is DEEPSEEK_V32_INDEXER.",
+        "tokens per block, plus the backend it was set for",
+        "this is not the attention page size, so it does not follow from kv_cache.tokens "
+        "or kv_cache.dtype, and on a multi-backend model two runs can agree on every other "
+        "KV row while differing here; a block-size change moves memory and latency "
+        "together, so reading it as a throughput-only difference is wrong",
+    ),
+    "rope": Gloss(
+        "What the engine did with the model's rope config: `rope.ignored_keys` lists the "
+        "rope_parameters this transformers build dropped when it read the config "
+        "('[transformers] Unrecognized keys in `rope_parameters` ...').",
+        "a list of config keys, plus the rope_type they were dropped from",
+        "the server does not fail on this line, so a run that prints it still serves: it "
+        "means part of the rope setup (mrope sections, for instance) was not applied, and "
+        "a diff between a run with these keys and one without is a diff in model "
+        "behaviour, not in a warning's verbosity",
+    ),
     "cache": Gloss(
         "Request-level cache behaviour: prefix caching, radix tree, chunked prefill. "
         "These change what the server does, not what it allocated.",
@@ -656,6 +676,7 @@ KNOWN_KEYS = frozenset((
     "kernel.ir_op.rms_norm",
     "kernel.jit_during_inference",
     "kv_cache.attention_block_size",
+    "kv_cache.backend_block_size",
     "kv_cache.cpu_node",
     "kv_cache.dtype",
     "kv_cache.fp8_scaling",
@@ -713,6 +734,7 @@ KNOWN_KEYS = frozenset((
     "quant.kernel.nvfp4",
     "quant.kernel.selected",
     "ray.env_prefixes",
+    "rope.ignored_keys",
     "sampling.ignored_with_spec",
     "sampling.overridden",
     "sampling.topk_topp_backend",

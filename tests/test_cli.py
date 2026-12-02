@@ -4170,6 +4170,37 @@ def test_the_breakable_graph_line_decides_a_hang_and_a_diff_can_show_it(tmp_path
     assert servediff.main(["audit", str(source)]) == 0
 
 
+def test_the_indexer_block_size_and_dropped_rope_keys_are_facts(tmp_path, capsys):
+    """Two config lines real pastes carried and the parser read as prose (0.4.123).
+
+    #47934: a 4×TP GLM MoE-DSA run prints `Setting kv cache block size to 64 for
+    DEEPSEEK_V32_INDEXER backend` per worker; the attention page size is a different
+    number, so no other KV row implies it. #54559: `[transformers] Unrecognized keys in
+    `rope_parameters` ... {'mrope_section', 'mrope_interleaved'}` is the only rope line in
+    that hang report, and both engines of it print this while serving.
+    """
+    fixtures = Path(__file__).parent / "fixtures" / "vllm-issue-2026-12"
+    block = servediff.parse((fixtures / "47934-v32-indexer-block-size.log").read_text(
+        encoding="utf-8"))
+    assert block["facts"]["kv_cache.backend_block_size"].value == "64 (DEEPSEEK_V32_INDEXER backend)"
+    rope = servediff.parse((fixtures / "54559-mrope-keys-ignored.log").read_text(
+        encoding="utf-8"))
+    assert rope["facts"]["rope.ignored_keys"].value == "mrope_section, mrope_interleaved (rope_type=default)"
+
+    # A diff that changes only the backend block size must say so: that is the difference a
+    # memory or latency comparison between two otherwise identical runs hides.
+    other = tmp_path / "indexer-128.log"
+    other.write_text((fixtures / "47934-v32-indexer-block-size.log").read_text(
+        encoding="utf-8").replace("block size to 64 for", "block size to 128 for"), encoding="utf-8")
+    assert servediff.main(["diff", str(other), str(fixtures / "47934-v32-indexer-block-size.log")]) == 1
+    out = capsys.readouterr().out
+    assert "kv_cache.backend_block_size" in out, out
+    assert "128" in out and "64" in out
+    # ... and the `audit` that runs the gate must not call either line unread any more.
+    assert servediff.main(["audit", str(fixtures / "47934-v32-indexer-block-size.log")]) == 0
+    assert servediff.main(["audit", str(fixtures / "54559-mrope-keys-ignored.log")]) == 0
+
+
 def test_concurrent_rank_watchdogs_do_not_add_up_to_one_runs_wait(tmp_path, capsys):
     # Four EngineCores print the same 60 s watchdog in the same minute (vllm#70943). Summing
     # them reported a four-minute hang for a run that was stuck for one.
