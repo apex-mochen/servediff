@@ -51,7 +51,7 @@ ul.index li { margin:.5rem 0; }
 <li><a href="#chat"><code>chat</code></a> &mdash; Chat template warmup: whether the template compiled at startup and how long it took.</li>
 <li><a href="#compile"><code>compile</code></a> &mdash; torch.compile / inductor on the backbone: backend, ranges compiled, fusions enabled, seconds spent, and why a recompile happened.</li>
 <li><a href="#cpu"><code>cpu</code></a> &mdash; CPU-side threading and affinity: torch threads, OMP threads, NUMA mode and membind, reserved cores, and the core ids bound.</li>
-<li><a href="#cuda_graph"><code>cuda_graph</code></a> &mdash; CUDA graph capture: mode, how many graphs, seconds and GiB spent, and the pool they reserve; cuda_graph.profiling says whether the profile pass includes them.</li>
+<li><a href="#cuda_graph"><code>cuda_graph</code></a> &mdash; CUDA graph capture: mode, how many graphs, seconds and GiB spent, and the pool they reserve; cuda_graph.profiling says whether the profile pass includes them, and cuda_graph.breakable says which capture path ran (0.34&#x27;s breakable graph or not).</li>
 <li><a href="#engine"><code>engine</code></a> &mdash; Which build served: version string, git sha when the log carries one, platform it ran on, engine.init_s for construction time</li>
 <li><a href="#env"><code>env</code></a> &mdash; The environment the server ran in: the collect_env block vLLM asks every bug report to paste, plus SGLang&#x27;s equivalent</li>
 <li><a href="#gdn"><code>gdn</code></a> &mdash; Gated delta net kernels: which one is used for prefill and which for decode.</li>
@@ -72,6 +72,7 @@ ul.index li { margin:.5rem 0; }
 <li><a href="#plugins"><code>plugins</code></a> &mdash; Plugin registrations the server made: which name replaced which (`plugins.loaded: a -&gt; b`).</li>
 <li><a href="#quant"><code>quant</code></a> &mdash; Quantization as the build reports it: checkpoint format, the kernel selected, and the per-layer choice when the log lists it.</li>
 <li><a href="#ray"><code>ray</code></a> &mdash; Ray&#x27;s environment handling: which variable prefixes the workers inherit.</li>
+<li><a href="#rope"><code>rope</code></a> &mdash; What the engine did with the model&#x27;s rope config: `rope.ignored_keys` lists the rope_parameters this transformers build dropped when it read the config (&#x27;[transformers] Unrecognized keys in `rope_parameters` ...&#x27;).</li>
 <li><a href="#sampling"><code>sampling</code></a> &mdash; Sampling kernel and overrides: which top-k/top-p implementation ran, whether it fell back, and which request settings were overridden by spec decoding.</li>
 <li><a href="#sched"><code>sched</code></a> &mdash; Scheduler limits that were changed from what was configured: max scheduled tokens from spec settings, max running requests capped by a state cache.</li>
 <li><a href="#scheduler"><code>scheduler</code></a> &mdash; The scheduler&#x27;s decisions: async scheduling on or off (and the reason), chunked prefill, and how it exited.</li>
@@ -136,7 +137,7 @@ ul.index li { margin:.5rem 0; }
 <p class="note">What it does not tell you: torch_parallelism on a many-core box can be far above the useful number and cost startup time; it is a real fact, not a typo</p>
 <h2 id="cuda_graph"><code>cuda_graph</code></h2>
 <p><strong>Measured in:</strong> count, seconds, GiB</p>
-<p>CUDA graph capture: mode, how many graphs, seconds and GiB spent, and the pool they reserve; cuda_graph.profiling says whether the profile pass includes them.</p>
+<p>CUDA graph capture: mode, how many graphs, seconds and GiB spent, and the pool they reserve; cuda_graph.profiling says whether the profile pass includes them, and cuda_graph.breakable says which capture path ran (0.34&#x27;s breakable graph or not).</p>
 <p class="note">What it does not tell you: capture time is startup time and pool GiB is memory the cache cannot use; two runs can differ in both and only one of them is a regression</p>
 <h2 id="engine"><code>engine</code></h2>
 <p><strong>Measured in:</strong> version, sha, seconds</p>
@@ -186,6 +187,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> GiB</p>
 <p>What was left for the cache at the moment of the check, after weights, activations, CUDA graphs and warmup inside `gpu_memory_utilization`.</p>
 <p class="note">What it does not tell you: it shrinks when capture sizes or warmup grow, so the same card can pass one build and fail another at the same flags</p>
+<h3><code>kv_cache.backend_block_size</code></h3>
+<p><strong>Measured in:</strong> tokens per block, plus the backend it was set for</p>
+<p>The block size a single backend was told to use (`Setting kv cache block size to N for &lt;backend&gt; backend`), printed per worker when the engine sizes caches unevenly -- on a GLM MoE-DSA model (#47934) the backend is DEEPSEEK_V32_INDEXER.</p>
+<p class="note">What it does not tell you: this is not the attention page size, so it does not follow from kv_cache.tokens or kv_cache.dtype, and on a multi-backend model two runs can agree on every other KV row while differing here; a block-size change moves memory and latency together, so reading it as a throughput-only difference is wrong</p>
 <h3><code>kv_cache.max_concurrency</code></h3>
 <p><strong>Measured in:</strong> sequences</p>
 <p>How many concurrent sequences the cache holds at the per-request token count the same sentence names.</p>
@@ -270,6 +275,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> prefixes</p>
 <p>Ray&#x27;s environment handling: which variable prefixes the workers inherit.</p>
 <p class="note">What it does not tell you: a variable missing from this list is missing in the workers, even if the engine process has it</p>
+<h2 id="rope"><code>rope</code></h2>
+<p><strong>Measured in:</strong> a list of config keys, plus the rope_type they were dropped from</p>
+<p>What the engine did with the model&#x27;s rope config: `rope.ignored_keys` lists the rope_parameters this transformers build dropped when it read the config (&#x27;[transformers] Unrecognized keys in `rope_parameters` ...&#x27;).</p>
+<p class="note">What it does not tell you: the server does not fail on this line, so a run that prints it still serves: it means part of the rope setup (mrope sections, for instance) was not applied, and a diff between a run with these keys and one without is a diff in model behaviour, not in a warning&#x27;s verbosity</p>
 <h2 id="sampling"><code>sampling</code></h2>
 <p><strong>Measured in:</strong> backend names, settings</p>
 <p>Sampling kernel and overrides: which top-k/top-p implementation ran, whether it fell back, and which request settings were overridden by spec decoding.</p>

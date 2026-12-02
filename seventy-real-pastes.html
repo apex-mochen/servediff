@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seventy real startup pastes, and the three things audit was still getting wrong</title>
+<meta name="description" content="&gt; From the tool: pip install servediff — servediff audit run.log lists the lines it could not read, before you trust any diff.">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/seventy-real-pastes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="Seventy real startup pastes, and the three things audit was still getting wrong">
+<meta property="og:description" content="&gt; From the tool: pip install servediff — servediff audit run.log lists the lines it could not read, before you trust any diff.">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/seventy-real-pastes.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Seventy real startup pastes, and the three things audit was still getting wrong">
+<meta name="twitter:description" content="&gt; From the tool: pip install servediff — servediff audit run.log lists the lines it could not read, before you trust any diff.">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>Seventy real startup pastes, and the three things <code>audit</code> was still getting wrong</h1>
+<blockquote>
+<p>From the tool: <code>pip install servediff</code> — <code>servediff audit run.log</code> lists the lines it could not read, before you trust any <code>diff</code>.</p>
+</blockquote>
+<p><code>servediff audit</code> has one job: split a log nobody wrote rules for into <strong>noise</strong> (route tables,
+banners, progress bars, tracebacks) and <strong>shapes worth a look</strong> (lines that look like a setting
+and no rule reads). Get that split wrong in either direction and the tool is useless exactly
+when someone needs it — a startup that broke.</p>
+<p>Most of the shapes the corpus already covers came from full logs shipped with the repo. The
+question this exercise asked was different: <strong>what does the audit say about the logs people
+actually paste into issues?</strong> Not curated captures — whatever was inside a fenced code block
+when a stranger reported a hang.</p>
+<h2>The sample</h2>
+<p>Seventy log-shaped blocks extracted from the bodies of 72 open <code>vllm</code> issues that mention
+<code>shared memory broadcast block</code>. Selection was mechanical: every fenced block that carried a
+timestamped log line, pasted as-is. Some are one line, some are hundreds.</p>
+<p>Run against the tree at <code>0.4.122</code>:</p>
+<pre><code class="language-text">70 blocks   1 077 lines worth a look   2 401 lines classified noise   351 distinct shapes
+</code></pre>
+<p>That is the honest starting point: for every four lines the tool asked a reader to look at, it
+was right about one.</p>
+<h2>What was in the 1 077</h2>
+<p>Sorting the shapes by how many blocks carried them, the list fell into five groups, and only
+one of them was a settings gap:</p>
+<table>
+<thead>
+<tr>
+<th>group</th>
+<th>example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one-off failures in exotic stacks</td>
+<td><code>DeepEP timeout check failed</code>, <code>notify wait timeout</code>, HCCL <code>ALLGATHER</code> failure, <code>custom_all_reduce.cuh 'invalid argument'</code></td>
+</tr>
+<tr>
+<td>work in progress</td>
+<td>flashinfer <code>[Autotuner]</code> begin/end, triton <code>gemm</code> tuning bar, <code>Compile and warming up model for size 1024</code>, TileLang <code>begins/completes to compile</code></td>
+</tr>
+<tr>
+<td>tracebacks, <em>if</em> the paste was collected by a container runtime</td>
+<td><code>2026-08-05T18:07:02.262698603Z … Traceback (most recent call last):</code> (286 lines)</td>
+</tr>
+<tr>
+<td>deprecations and notices</td>
+<td>transformers <code>use_fast</code>, <code>FutureWarning</code> from <code>&lt;frozen importlib…&gt;</code>, HF Hub rate-limit notice, <code>...&lt;42 lines&gt;...</code> (34 lines)</td>
+</tr>
+<tr>
+<td>real settings</td>
+<td><code>Setting kv cache block size to 64 for DEEPSEEK_V32_INDEXER backend</code>, <code>Unrecognized keys in rope_parameters …</code> (24 lines)</td>
+</tr>
+</tbody>
+</table>
+<p>Failures are covered elsewhere — <code>startup.error</code> carries the root cause, and the notes say
+which process died first. Progress is progress: it names a kernel, never a setting. The last
+two rows are the interesting ones, because both were <em>the tool's</em> fault.</p>
+<h2>Fix one: a timestamp the stripper half-consumed</h2>
+<p>vLLM prints <code>INFO 10-28 11:26:34</code> — month-day, no year. A capture collected by a container
+runtime instead starts <code>2026-08-05T18:07:02.262698603Z</code>. The prefix stripper knew the first
+form and consumed exactly three fraction digits of the second, leaving <code>698603Z</code> glued to the
+message — after which <code>Traceback (most recent call last):</code> and its <code>File "…"</code> frames no longer
+matched the noise list. One prefix, one character class, 286 lines: <strong>27 % of everything the
+audit was asking readers to look at</strong>, and every one of them a stack frame.</p>
+<p>The fix is a wider fraction (<code>\d{1,9}</code>) and an optional trailing <code>Z</code>, in the one prefix
+pattern everything else builds on. On the smallest verbatim fixture of it — vllm#51297, eight
+lines with the failure, the frames and the watchdog:</p>
+<pre><code class="language-text">$ servediff audit 51297-rfc3339-prefixed-traceback.log        # 0.4.123
+5 unread line(s), 5 shape(s)
+  2 line(s) worth a look — no rule reads them …
+     1  N-N-NTN:N:N.NZ (Worker_TPN pid=N) ERROR … [multiproc_executor.py:N] Traceback (most recent call last):
+     1  N-N-NTN:N:N.NZ (Worker_TPN pid=N) ERROR … [multiproc_executor.py:N]   File &quot;/mnt/env/deepthought/…
+
+$ servediff audit 51297-rfc3339-prefixed-traceback.log        # 0.4.124
+5 unread line(s), 5 shape(s)
+  nothing worth a look: every unread line is noise.
+</code></pre>
+<p>The facts from that same file do not change: <code>startup failed</code>,
+<code>startup.error WorkerProc hit an exception (see worker stack)</code>, <code>shm.broadcast_wait_s 60</code>.</p>
+<h2>Fix two: four notices that are not settings</h2>
+<p>Same sweep, 34 lines: a paste's own elision (<code>...&lt;42 lines&gt;...</code> is the reporter saying "more of
+the same"), HF Hub's unauthenticated-request notice, <code>FutureWarning</code> printed from
+<code>&lt;frozen importlib._bootstrap_external&gt;</code>, and transformers deprecating an argument
+(<code>The ``use_fast`` parameter is deprecated and will be removed …</code>). Each is narrow enough that
+a real setting cannot match it — that is the rule this file's noise list is built on: a
+pattern that <em>could</em> swallow a configuration line is a missed fact wearing a clean report.</p>
+<h2>Fix three: two settings the audit was pointing at, unread</h2>
+<p>The remaining 24 lines were two settings, and the audit was right to flag them.</p>
+<p><code>Setting kv cache block size to 64 for DEEPSEEK_V32_INDEXER backend</code> (vllm#47934, 4×TP GLM
+MoE-DSA): a per-backend block size, which is <strong>not</strong> the attention page size — so two runs can
+agree on <code>kv_cache.tokens</code>, <code>kv_cache.dtype</code> and <code>kv_cache.layout</code> while the page the sparse
+indexer reads differs. Two such runs used to diff as identical.</p>
+<p><code>[transformers] Unrecognized keys in rope_parameters … {'mrope_section', 'mrope_interleaved'}</code>
+(vllm#54559): the model config asked for rope keys this transformers build dropped, and it was
+the only rope line in that hang report — a line that changes what the model does, filed as
+warning text.</p>
+<p>Both are facts now, with glossary entries that state the trap (a block-size change moves memory
+and latency together; dropped rope keys are a behaviour change, not a verbose warning).</p>
+<h2>Where it landed</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>0.4.122</th>
+<th>0.4.123</th>
+<th>0.4.124</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lines worth a look</td>
+<td>1 077</td>
+<td>1 053</td>
+<td><strong>753</strong></td>
+</tr>
+<tr>
+<td>distinct shapes</td>
+<td>351</td>
+<td>—</td>
+<td><strong>284</strong></td>
+</tr>
+<tr>
+<td>lines classified noise</td>
+<td>2 401</td>
+<td>2 401</td>
+<td>2 701</td>
+</tr>
+</tbody>
+</table>
+<p>The remaining 753 are what the sample really contains. A keyword sweep over them — not a claim
+about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and 390 in
+neither bucket. That number is the useful one: it is the size of the queue, measured on the logs
+people actually paste, instead of guessed.</p>
+<p>Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
+split is <code>audit.unread_samples()</code> then <code>audit.split()</code> — note that <code>unread()</code> alone returns
+<em>all</em> unread lines, noise included, which is how I first reported 2 101 for a set that was
+1 077 worth-a-look. The measurement caught that too.</p>
+</body>
+</html>
