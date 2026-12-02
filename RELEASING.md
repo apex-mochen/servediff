@@ -28,17 +28,24 @@ So a release needs a reason a user can feel, not a commit.
 ## Checklist, in order
 
 1. `pytest -q` green locally; the `sdist` CI job green (it runs the suite from the unpacked sdist).
-2. `CHANGELOG.md` gets a `## <version>` section written as before/after, quoting real output —
+2. Read the corpus with the release that is still on PyPI and with this tree, and look at what
+   moved: `python tools/value_drift.py --old <venv-of-the-last-release>/Scripts/servediff.exe`.
+   It exits 1 on two things — a key the release read and this tree does not (`LOST`, a
+   regression) and a key whose value changed (`CHANGED`, which has to be named as intended with
+   `--allow key`). `added` rows are the release's reason to exist and need no decision. The
+   test suite cannot see a rule that stopped matching a fixture it used to read; this is the
+   check that can.
+3. `CHANGELOG.md` gets a `## <version>` section written as before/after, quoting real output —
    not "improved repeats". The section is the release body, verbatim.
-3. `pyproject.toml` version bumped; `action.yml` `version` default bumped to it. A test
+4. `pyproject.toml` version bumped; `action.yml` `version` default bumped to it. A test
    (`test_the_action_runs_the_gate_at_the_published_version`) fails if the two drift, so the
    action never installs a release the repository is not.
-4. Tag `v<version>`, create the release from the CHANGELOG section, no `target_commitish`.
+5. Tag `v<version>`, create the release from the CHANGELOG section, no `target_commitish`.
    Publishing runs on the release event.
-5. Wait for PyPI, then install **from PyPI** into a clean venv and run the two commands that
+6. Wait for PyPI, then install **from PyPI** into a clean venv and run the two commands that
    changed. `pip` may reach a mirror that lags; pass `--index-url https://pypi.org/simple` to
    tell the difference between "not published" and "not mirrored yet".
-6. Move the `v1` tag to this commit (`git tag -fa v1 -m "…" <commit>` then `git push -f origin v1`).
+7. Move the `v1` tag to this commit (`git tag -fa v1 -m "…" <commit>` then `git push -f origin v1`).
    `v1` is an alias, not a pin: the version a `uses: …@v1` job installs is the `version` default
    written inside `action.yml`, so leaving the tag behind ships 0.4.113 to everyone who copied
    the README snippet — found on 2026-11-30 with `raw.githubusercontent.com/…/v1/action.yml`
