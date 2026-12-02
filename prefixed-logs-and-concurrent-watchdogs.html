@@ -44,15 +44,16 @@ ul.index li { margin:.5rem 0; }
 <p>A bug report pasted from a 1P1D deployment does not look like a single process's log. It
 looks like four interleaved ones, because vLLM's <code>--prefix</code> (and <code>docker compose logs
 --prefix</code>) puts a process tag in front of every line:</p>
-<pre><code>(EngineCore_DP0 pid=671) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
-(EngineCore_DP3 pid=506) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
-(EngineCore_DP1 pid=509) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
-(EngineCore_DP2 pid=510) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+<pre><code>(EngineCore_DP0 pid=671) INFO 11-30-09:04:55 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore_DP3 pid=506) INFO 11-30-09:04:56 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP1 pid=509) INFO 11-30-09:04:56 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP2 pid=510) INFO 11-30-09:04:56 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
 </code></pre>
-<p>Four lines, four pids, one timestamp: <code>09:04:50</code>. This is one minute of a hung run reported
-by four processes that hit the same wall in the same second — which is exactly what a
-data-parallel group does. Each rank runs the same watchdog and prints every interval it
-waited.</p>
+<p>Four lines, four pids, two adjacent seconds (<code>09:04:55</code>, then three at <code>09:04:56</code>). This is
+one minute of a hung run reported by four processes that hit the same wall within a second —
+which is exactly what a data-parallel group does, the watchdog being armed at slightly
+different moments on each rank. Each rank runs the same watchdog and prints every interval
+it waited.</p>
 <h2>What 0.4.117 printed</h2>
 <pre><code>$ servediff show 70943-prefixed-1p1d-shm-wait.log
 shm.broadcast_stalls             4                                                            line 1
@@ -117,7 +118,8 @@ excerpt, and neither is a fact about the wait — the four lines answer "how lon
 many of them", not "what broke".</p>
 <p>It also cannot see the topology. Four tags are four processes; whether those four share one
 broadcast buffer is the model's structure, printed elsewhere. The note says the waits were
-concurrent because they carry different pids and one timestamp, and stops there.</p>
+concurrent because they carry different pids and print within the same second, and stops
+there.</p>
 <h2>Where to look next</h2>
 <ul>
 <li><code>servediff show run.log</code> on your own paste: if <code>shm.broadcast_wait_s</code> is a multiple of
