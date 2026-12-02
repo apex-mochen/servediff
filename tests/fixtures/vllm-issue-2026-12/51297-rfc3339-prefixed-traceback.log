@@ -1,0 +1,8 @@
+2026-08-05T18:06:55.025789474Z (Worker_TP0 pid=809) WARNING 08-05 18:06:55 [jit_monitor.py:103] Triton kernel JIT compilation during inference: _zero_kv_blocks_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+2026-08-05T18:07:02.262698603Z (Worker_TP2 pid=811) ERROR 08-05 18:07:02 [multiproc_executor.py:987] WorkerProc hit an exception.
+2026-08-05T18:07:02.262698603Z (Worker_TP2 pid=811) ERROR 08-05 18:07:02 [multiproc_executor.py:987] Traceback (most recent call last):
+2026-08-05T18:07:02.262698603Z (Worker_TP2 pid=811) ERROR 08-05 18:07:02 [multiproc_executor.py:987]   File "/mnt/env/deepthought/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 982, in worker_busy_loop
+2026-08-05T18:07:02.262698603Z (Worker_TP2 pid=811) ERROR 08-05 18:07:02 [multiproc_executor.py:987]     output = func(*args, **kwargs)
+2026-08-05T18:07:02.262698603Z (Worker_TP2 pid=811) ERROR 08-05 18:07:02 [multiproc_executor.py:987]              ^^^^^^^^^^^^^^^^^^^^^
+2026-08-05T18:07:02.263505383Z (Worker_TP2 pid=811) ERROR 08-05 18:07:02 [multiproc_executor.py:987]     self.launch(gridX, gridY, gridZ, stream, function, self.launch_cooperative_grid, self.launch_pdl,
+2026-08-05T18:08:03.094359898Z (EngineCore pid=610) INFO 08-05 18:08:03 [shm_broadcast.py:705] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).

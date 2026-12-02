@@ -1,9 +1,47 @@
 # Changelog
 
+## 0.4.124
+
+`audit` was asking readers to look at tracebacks. A paste collected by a container runtime
+starts every line with `2026-08-05T18:07:02.262698603Z`, and the prefix stripper consumed only
+three fraction digits, leaving `698603Z` glued to the message — so `Traceback (most recent call
+last):` and its `File "…"` frames no longer matched the noise list:
+
+```text
+$ servediff audit 51297-rfc3339-prefixed-traceback.log      # 0.4.123
+5 unread line(s), 5 shape(s)
+  2 line(s) worth a look — no rule reads them …
+     1  N-N-NTN:N:N.NZ (Worker_TPN pid=N) ERROR … [multiproc_executor.py:N] Traceback (most recent call last):
+     1  N-N-NTN:N:N.NZ (Worker_TPN pid=N) ERROR … [multiproc_executor.py:N]   File "/mnt/env/deepthought/…
+
+$ servediff audit 51297-rfc3339-prefixed-traceback.log      # 0.4.124
+5 unread line(s), 5 shape(s)
+  nothing worth a look: every unread line is noise.
+```
+
+The same file still reads what it read before — `startup failed`,
+`startup.error WorkerProc hit an exception (see worker stack)`, `shm.broadcast_wait_s 60` — and
+the stack is no longer offered as a finding.
+
+Four smaller misses came out of the same sweep: a paste's own elision marker (`...<42 lines>...`),
+HF Hub's rate-limit notice, `FutureWarning` printed from `<frozen importlib._bootstrap_external>`,
+and transformers deprecating an argument (`parameter is deprecated and will be removed`).
+
+Measured over the 70 log-shaped blocks this repo has probed in vLLM issues:
+
+| | 0.4.123 | 0.4.124 |
+|---|---|---|
+| lines worth a look | 1 053 | 753 |
+| distinct shapes | 351 | 284 |
+| lines classified noise | 2 401 | 2 701 |
+
+Before the change, 286 of the 1 053 were behind that timestamp alone. Verbatim fixture
+`51297-rfc3339-prefixed-traceback.log` with `PROVENANCE-51297.md`; 295 tests, 79 logs.
+
 ## 0.4.123
 
 Two setting lines that real pastes carried and the parser read as prose. Both came out of
-`audit` over the 45 log-shaped blocks this repo has probed in vLLM issues, not from a guess:
+`audit` over the 70 log-shaped blocks this repo has probed in vLLM issues, not from a guess:
 of the 1 077 lines it called "worth a look", 24 were one of these two settings.
 
 ```text

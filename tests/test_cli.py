@@ -4170,6 +4170,29 @@ def test_the_breakable_graph_line_decides_a_hang_and_a_diff_can_show_it(tmp_path
     assert servediff.main(["audit", str(source)]) == 0
 
 
+def test_a_container_timestamp_does_not_turn_traceback_frames_into_findings(tmp_path, capsys):
+    """A paste collected by a runtime starts `2026-08-05T18:07:02.262698603Z (Worker_TP2 …)`.
+
+    The prefix stripper used to consume three fraction digits and leave `698603Z` in front of
+    the message, so `Traceback (most recent call last):` and its `File "…"` frames stopped
+    matching the noise list and `audit` asked a reader to look at them (vllm#51297). Across the
+    70 probed pastes that prefix accounted for 286 of 1 053 worth-a-look lines.
+    """
+    source = (Path(__file__).parent / "fixtures" / "vllm-issue-2026-12"
+              / "51297-rfc3339-prefixed-traceback.log")
+    parsed = servediff.parse(source.read_text(encoding="utf-8"))
+    assert parsed["facts"]["startup"].value == "failed"
+    assert parsed["facts"]["shm.broadcast_wait_s"].value == 60
+    assert servediff.main(["audit", str(source)]) == 0
+    out = capsys.readouterr().out
+    assert "line(s) worth a look —" not in out, out
+    assert "noise" in out
+    # The same rule must not start stripping millisecond timestamps, which the corpus already
+    # carried: a `2026-12-03 09:04:50,123` prefix still peels off.
+    from servediff.audit import message
+    assert message("2026-12-03 09:04:50,123 (Worker_TP0 pid=1) INFO [core.py:9] Traceback") == "Traceback"
+
+
 def test_the_indexer_block_size_and_dropped_rope_keys_are_facts(tmp_path, capsys):
     """Two config lines real pastes carried and the parser read as prose (0.4.123).
 

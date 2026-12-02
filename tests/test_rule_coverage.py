@@ -51,7 +51,8 @@ SYNTHETIC = {
         "[2026-11-30 12:00:19] Capture cuda graph end. Time elapsed: 15.02 s. "
         "mem usage=0.72 GB. avail mem=17.61 GB.",
         {"cuda_graph.capture_s": 15.02},
-    ),    158: (
+    ),
+    158: (
         "Using Eagle3 auxiliary layers from config: 3",
         {"spec_decode.eagle_layers": "Eagle3: 3"},
     ),
@@ -92,11 +93,6 @@ SYNTHETIC = {
     195: (
         "Disable prefill CUDA graph because cudagraph_mode is FULL",
         {"cuda_graph.prefill": "disabled"},
-    ),
-    201: (
-        "(Worker_TP7 pid=965) ERROR 12-02 13:01:00 [multiproc_executor.py:1063] WorkerProc "
-        "hit an exception.",
-        {"startup.error": "WorkerProc hit an exception (see worker stack)"},
     ),
 }
 

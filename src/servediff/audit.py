@@ -32,8 +32,12 @@ DIGITS = re.compile(r"\d+")
 _PREFIX = (
     re.compile(r"\([^)]*pid=\d+\)\s*"),
     re.compile(r"(?:DEBUG|INFO|WARNING|ERROR|CRITICAL|VERBOSE)\b[:\s-]*"),
-    # vLLM prints `INFO 10-28 11:26:34` — month-day, no year.
-    re.compile(r"(?:\d{4}-)?\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:[,.]\d{3})?\s*"),
+    # vLLM prints `INFO 10-28 11:26:34` — month-day, no year. A capture collected by a
+    # container runtime instead starts `2026-08-05T18:07:02.262698603Z`: year, `T`, and
+    # nanosecond fractions. The old form consumed only three fraction digits, left `698603Z`
+    # glued to the message, and every traceback frame under that prefix then read as "worth
+    # a look" (286 of 1 053 such lines across 70 real pastes).
+    re.compile(r"(?:\d{4}-)?\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:[,.]\d{1,9})?(?:Z(?=\s|$))?\s*"),
     re.compile(r"^-+\s+"),
     re.compile(r"^\[?[\w./]+\.py:\d+\]?\s*-?\s*"),
 )
@@ -84,6 +88,19 @@ NOISE = (
     re.compile(r'"(GET|POST) /[^"]*" \d{3}'),  # uvicorn access log
     re.compile(r"INFO:\s+(Started server process|Waiting for application startup)"),
     re.compile(r"Available routes are:"),
+    # A paste that elides a repeated block: `...<42 lines>...` is the reporter saying "more of
+    # the same", not a line the server printed.
+    re.compile(r"^\.\.\.<\d+ lines>\.\.\.$"),
+    # HF Hub's rate-limit notice: it describes how the weights were fetched, and every paste
+    # that pulled a model without a token carries it.
+    re.compile(r"sending unauthenticated requests to the HF Hub"),
+    # `<frozen importlib._bootstrap_external>:123: FutureWarning: ...`: the frame is the
+    # importer, the warning is a torch submodule being removed.
+    re.compile(r"^<frozen [\w.]+>:\d+: FutureWarning"),
+    # transformers' own deprecation of an argument, in three different phrasings (#47934's
+    # paste carries `The ``use_fast`` parameter is deprecated and will be removed ...`).
+    re.compile(r"parameter is deprecated and will be removed"),
+    re.compile(r"^\s*`[\w.]+` is deprecated\."),
     # Python tracebacks: the root cause already lands in startup.error, the frames
     # themselves are never configuration.
     re.compile(r"^Traceback \(most recent call last\)"),
