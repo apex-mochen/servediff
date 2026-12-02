@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.4.118
+
+vLLM 1P1D logs prefix every line with the process that wrote it, and the parser matched from the
+start of the line, so a prefixed log lost facts in silence:
+
+```text
+$ servediff show prefixed.log
+shm.broadcast_stalls             4                                                            line 1
+shm.broadcast_wait_s             240                                                          line 1
+```
+
+Nothing errored; the row was wrong. Prefixes are stripped before matching now, and the raw line
+stays as evidence, so the same four lines read as one wait instead of four:
+
+```text
+$ servediff show prefixed.log
+shm.broadcast_stalls             4                                                            line 1
+shm.broadcast_wait_s             60                                                           line 1
+note: the 4 interval(s) come from 4 processes, each printing every interval it waited: they
+waited at the same time, so the run was stuck for about 60 s, not 240 s
+```
+
+The size of it, measured rather than assumed: all 74 corpus logs were prefixed with the same
+`(APIServer pid=263)` tag and read by 0.4.117 and by this build. 0.4.117 lost facts on 38 of
+them, parsed 20 into nothing, and dropped 712 keys; this build dropped none.
+`shm.broadcast_wait_s` now takes the longest single process instead of the sum.
+
+A gate keeps values from drifting quietly: `tools/value_drift.py` runs the published binary and
+this tree over the corpus and diffs fact values. First run: 0 lost, 2 changed
+(`startup.error`, `shm.broadcast_wait_s` 240 → 60), 43 added, 1 unreadable.
+
+285 tests, 203 line rules, 74 logs / 6809 lines, 189 rules fired / 14 never matched.
+
 ## 0.4.117
 
 A startup log cut off before KV allocation listed its facts and printed no error, so it read as a
