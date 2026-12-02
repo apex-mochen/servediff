@@ -3396,6 +3396,39 @@ def test_warmup_progress_is_noise_but_the_bucket_set_is_a_fact():
     assert f["kernel.flashinfer_autotune"].value == "enabled: 16384 tokens, 22 buckets"
 
 
+def test_a_library_rename_and_pin_warmup_are_noise():
+    # `[transformers] `Qwen2VLImageProcessorFast` is deprecated…` is Hugging Face renaming a
+    # class, and the three `gpu_worker.py` pin lines are one process whose duration moves
+    # between runs of the same build. Neither is a server setting.
+    from servediff import audit
+
+    for line in (
+        "[transformers] `Qwen2VLImageProcessorFast` is deprecated. The `Fast` suffix for "
+        "image processors has been removed; use `Qwen2VLImageProcessor` instead.",
+        "(Worker_TP0 pid=4135343) INFO 06-27 19:49:56 [gpu_worker.py:477] Allocating 18 CPU tensors...",
+        "(Worker_TP1 pid=4135344) INFO 06-27 19:49:57 [gpu_worker.py:526] Starting to pin memory in background...",
+        "(Worker_TP0 pid=4135343) INFO 06-27 19:49:57 [gpu_worker.py:580] Completed CPU memory "
+        "pinning: 18 tensors pinned in 0.491 s",
+        "    Error task reported by the device stream.[FUNC:ProcessStarsWaitTimeoutErrorInfo]"
+        "[FILE:device_error_proc.cc][LINE:1147]",
+    ):
+        assert audit.is_noise(line), line
+
+
+def test_the_ascend_device_report_is_one_fact_per_fault_kind():
+    # vllm#70943's device-side report repeats per serial number: seven notify waits (each
+    # stream/task/notify id different, the deadline the same) then one sqe error. The chips,
+    # the dies and the deadline are what survive; the counters are not.
+    f = facts("vllm-issue-2026-12/70943-hccl-device-reported-error.log")
+    assert f["hccl.device_error"].value == [
+        "notify wait timeout 204s (chip 3 die 0)",
+        "sqe error (chip 3 die 0)",
+    ]
+    wait = f["hccl.notify_wait"].value
+    assert wait.startswith("peer rank 3 (Notify Wait on ReduceScatter_group_name_")
+    assert wait.endswith(")")
+
+
 def test_a_384_thread_cpu_forum_report_is_read_without_a_ready_line():
     # discuss.vllm.ai thread 2708: 384 threads, 1.5 TB RAM, and the poster sees two threads
     # busy. The paste is a fragment (no ready line), which is the normal shape of a forum

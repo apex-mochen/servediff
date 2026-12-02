@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.4.128
+
+The Ascend device's own report, read as a fact rather than 21 serial numbers. On the same 70
+pastes: worth-a-look **402 → 324**, shapes 214 → 200.
+
+```text
+ 21  The error from device(chipId:3, dieId:0), serial number is 1, notify wait timeout occurred
+     during task execution, … timeout=204s
+ 14  Error registering engine_id='<engine-id>' dp_rank=0 tp_rank=1 pp_rank=0 … with bootstrap server:
+  8  Initializing KVConnectorBase_V1. This API is experimental and subject to change …
+  6  [transformers] `Qwen2VLImageProcessorFast` is deprecated. …
+  6  [custom_all_reduce.py:213] Registering 0 cuda graph addresses
+  4  Allocating 18 CPU tensors... / Starting to pin memory in background... /
+     Completed CPU memory pinning: 18 tensors pinned in 0.491 s
+  4  Model Runner V2 does not yet support the thinking_token_budget request parameter
+  3  An timeout occurs when the Notify register waits for execution. Waiting peer rank: 3; … tag[…]
+  3  The error from device(…), serial number is 8, sqe error occurred during task execution
+  3  Error task reported by the device stream.[FUNC:ProcessStarsWaitTimeoutErrorInfo]…
+```
+
+What is now a fact:
+
+- `hccl.device_error` — what the device says stopped a stream, with the chip, the die, and for a
+  notify wait the deadline it blew (`notify wait timeout 204s (chip 3 die 0)`); the sqe spelling
+  reads as `sqe error (chip 3 die 0)`. The serial number, stream, sq, task and notify ids are
+  dropped: they change on every copy of the same fault (vllm#70943).
+- `hccl.notify_wait` — the host side of that wait: `peer rank 3 (Notify Wait on
+  ReduceScatter_group_name_StringReduceScatterFastDoubleRingFor91093Executor_device)`. The
+  collective tag is the diagnosis; "a device faulted" is not.
+- `transfer.register_error` — which ranks could not register with Mooncake's bootstrap server,
+  `dp 0 tp 1 pp 0` (vllm#55114, in both the `<engine-id>` and `<redacted-engine-id>` spellings).
+- `serving.ignored_param` — `thinking_token_budget (Model Runner V2 ignores it)`: accepted and
+  dropped, with the flag that would bring back a runner that honours it.
+- `kernel.custom_allreduce_graphs` — `0 addresses` means no captured graph, so every decode step
+  takes the un-captured all-reduce path (vllm#46933).
+- `transfer.kv_connector` — which base class the engine instantiated, from the line that also
+  calls the API experimental.
+
+What is now noise: Hugging Face renaming a processor class (`[transformers] … is deprecated`),
+the three `gpu_worker.py` pin-buffer warmup lines (a count and a duration per worker), and
+`Error task reported by the device stream.[FUNC:…]` — the header whose detail is the
+`hccl.device_error` line beneath it.
+
+Four verbatim fixtures with `PROVENANCE-*.md`, including what each cannot answer: a device report
+with no rank, and a registration error whose reason is on the next line.
+
 ## 0.4.127
 
 The paste survey's next 122 lines: five new facts and four blocks of warmup progress that had

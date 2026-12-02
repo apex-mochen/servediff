@@ -935,6 +935,43 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     (re.compile(r"Running FlashInfer autotune with (\d+) tokens and token buckets \(([^)]*)\)"),
      lambda m: [("kernel.flashinfer_autotune",
                  f"enabled: {m[1]} tokens, {len(m[2].split(','))} buckets")]),
+    # The Ascend device itself saying why a stream stopped: which chip and die, and for a
+    # notify wait the deadline it blew ("timeout=204s"). The serial number, stream, sq, task
+    # and notify ids in between move with every line of the same fault, so they are dropped --
+    # 21 copies of one line otherwise read as 21 findings (vllm#70943).
+    (re.compile(r"The error from device\(chipId:(\d+), dieId:(\d+)\), serial number is \d+, "
+                r"notify wait timeout occurred during task execution.*timeout=(\d+)s"),
+     lambda m: [("hccl.device_error",
+                 f"notify wait timeout {m[3]}s (chip {m[1]} die {m[2]})")]),
+    # The other spelling of the same device report: an sqe error, with no deadline because the
+    # submission queue entry never ran at all.
+    (re.compile(r"The error from device\(chipId:(\d+), dieId:(\d+)\), serial number is \d+, "
+                r"sqe error occurred during task execution"),
+     lambda m: [("hccl.device_error", f"sqe error (chip {m[1]} die {m[2]})")]),
+    # The same wait seen from the host: which peer rank it waited on, and the collective tag the
+    # notify belongs to -- that tag is what says the reduce-scatter never completed, instead of
+    # "a device faulted somewhere".
+    (re.compile(r"An timeout occurs when the Notify register waits for execution\. "
+                r"Waiting peer rank: (\d+); task information: streamID:\[\d+\], taskID\[\d+\], "
+                r"taskType\[([^\]]+)\], tag\[([^\]]+)\]"),
+     lambda m: [("hccl.notify_wait", f"peer rank {m[1]} ({m[2]} on {m[3]})")]),
+    # A disaggregated-prefill worker that could not register itself with the Mooncake
+    # bootstrap server, once per rank: the ranks are the readable part (vllm#55114).
+    (re.compile(r"\[mooncake_connector\.py:\d+\] Error registering engine_id='[^']*' "
+                r"dp_rank=(\d+) tp_rank=(\d+) pp_rank=(\d+)"),
+     lambda m: [("transfer.register_error", f"dp {m[1]} tp {m[2]} pp {m[3]}")]),
+    # A request parameter the running model runner does not implement, and the flag that would
+    # bring back a runner that does: the request is accepted and silently ignored.
+    (re.compile(r"Model Runner (\w+) does not yet support the (\w+) request parameter"),
+     lambda m: [("serving.ignored_param", f"{m[2]} (Model Runner {m[1]} ignores it)")]),
+    # Whether custom all-reduce had any captured graph to register: 0 means every decode step
+    # pays the un-captured path, and it is printed once per worker (vllm#46933).
+    (re.compile(r"\[custom_all_reduce\.py:\d+\] Registering (\d+) cuda graph addresses"),
+     lambda m: [("kernel.custom_allreduce_graphs", f"{m[1]} addresses")]),
+    # Which KV-transfer base class the engine actually instantiated, in the line that also calls
+    # the API experimental -- two runs using different bases otherwise read the same.
+    (re.compile(r"Initializing (\w+)\. This API is experimental"),
+     lambda m: [("transfer.kv_connector", m[1])]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

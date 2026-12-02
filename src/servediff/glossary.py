@@ -327,6 +327,21 @@ GLOSSARY: dict[str, Gloss] = {
         "CUDA_LAUNCH_BLOCKING=1, `TORCH_USE_CUDA_DSA`) is the same four lines on every such "
         "paste and is read as noise, so this line is the only one that says which fault it was",
     ),
+    "kernel.custom_allreduce_graphs": Gloss(
+        "How many captured CUDA graph addresses the custom all-reduce registered at startup "
+        "(`Registering 0 cuda graph addresses`), once per worker.",
+        "a count",
+        "0 is an answer, not a missing line: with no captured graph the decode step takes the "
+        "un-captured all-reduce path, which is a different latency profile",
+    ),
+    "serving.ignored_param": Gloss(
+        "A request parameter the running model runner does not implement, in the line that also "
+        "names the flag which would bring back one that does (`Model Runner V2 does not yet "
+        "support the thinking_token_budget request parameter`).",
+        "a parameter name and the runner that ignores it",
+        "the request still succeeds -- the parameter is accepted and silently dropped, so a "
+        "client's token budget does nothing; the flag named is a config change, not a fix",
+    ),
     "dist.store_error": Gloss(
         "torch's TCPStore failing between ranks ('recvValue failed on SocketImpl(...): "
         "Connection reset by peer'), which is what the end of a run reads like after one "
@@ -351,6 +366,23 @@ GLOSSARY: dict[str, Gloss] = {
         "ranks and streams",
         "which ranks are waiting matters more than how many lines there are: every rank waits "
         "when the peer never arrived, a subset waits when the others are already ahead",
+    ),
+    "hccl.device_error": Gloss(
+        "What the Ascend device itself says stopped a stream: `notify wait timeout occurred "
+        "during task execution, … timeout=204s` or `sqe error occurred during task execution`, "
+        "with the chip and die it happened on.",
+        "a fault kind, the chip/die, and the deadline for a notify wait",
+        "the deadline is the useful number -- a notify wait that blew at 204s was configured to "
+        "wait, so the peer is stuck rather than slow; an sqe error has no deadline because the "
+        "submission never ran",
+    ),
+    "hccl.notify_wait": Gloss(
+        "The host side of the same wait: `Waiting peer rank: 3; … taskType[Notify Wait], "
+        "tag[ReduceScatter_group_name_…]` -- which rank was awaited and which collective's "
+        "notify it was.",
+        "a peer rank and a collective tag",
+        "the tag is the diagnosis: a reduce-scatter notify that never fired means the collective "
+        "did not complete, which is a different fault from a device that stopped responding",
     ),
     "compile.cached_range": Gloss(
         "The compile range torch.compile kept from, or read back out of, its own cache: "
@@ -403,6 +435,23 @@ GLOSSARY: dict[str, Gloss] = {
         "a spec class name",
         "the spec does not say how much was offloaded: the amount is in the memory split, and "
         "reading this line as 'KV is on CPU now' overstates it",
+    ),
+    "transfer.kv_connector": Gloss(
+        "The KV-transfer base class the engine built (`Initializing KVConnectorBase_V1. This API "
+        "is experimental and subject to change`) — the line where vLLM itself calls the API "
+        "unstable, so it is worth keeping in a diff.",
+        "a base class name",
+        "the base class is not the connector: naming a base says which API generation the code "
+        "path uses, while the connector name says what runs on top of it",
+    ),
+    "transfer.register_error": Gloss(
+        "A prefill worker that could not register itself with Mooncake's bootstrap server "
+        "(`Error registering engine_id='…' dp_rank=0 tp_rank=1 pp_rank=1 addr='tcp://…' with "
+        "bootstrap server:`), printed once per rank that tries.",
+        "the ranks that failed",
+        "the line ends at the colon -- the reason is on the next line, and a paste that stops "
+        "there cannot say whether the store refused or the network did; what it does say is "
+        "which ranks never joined",
     ),
     "transfer.use_mla": Gloss(
         "What Mooncake's connector registers a KV cache as: `use_mla: True` when the cache is "
@@ -662,7 +711,9 @@ KNOWN_KEYS = frozenset((
     "engine.version",
     "env.cuda_driver",
     "env.hip",
+    "hccl.device_error",
     "hccl.dispatch_timeout",
+    "hccl.notify_wait",
     "env.lib.flashinfer_cubin",
     "env.lib.flashinfer_jit_cache",
     "env.lib.interegular",
@@ -757,6 +808,7 @@ KNOWN_KEYS = frozenset((
     "jit.warmup_s",
     "kernel.flashinfer_autotune",
     "kernel.cuda_error",
+    "kernel.custom_allreduce_graphs",
     "kernel.ir_op.fused_add_rms_norm",
     "kernel.ir_op.gelu_and_mul_sparse",
     "kernel.ir_op.rms_norm",
@@ -840,6 +892,7 @@ KNOWN_KEYS = frozenset((
     "server.tasks",
     "server.url",
     "serving.chat_template_content_format",
+    "serving.ignored_param",
     "shm.broadcast_stalls",
     "shm.broadcast_wait_s",
     "spec.mtp_forward_repeat",
@@ -854,8 +907,10 @@ KNOWN_KEYS = frozenset((
     "torch.oom_total_gib",
     "transfer.connector",
     "transfer.custom_mem_pool",
+    "transfer.kv_connector",
     "transfer.nixl_backend",
     "transfer.offloading_spec",
+    "transfer.register_error",
     "transfer.staging_buffer_mib",
     "transfer.staging_buffers",
     "transfer.staging_method",

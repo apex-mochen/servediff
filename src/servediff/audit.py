@@ -159,6 +159,18 @@ NOISE = (
     re.compile(r"\[AutoTuner\]: Tuning \S+:\s+\d+%\|"),
     re.compile(r"\[gpu_worker\.py:\d+\] Compile and warming up model for size \d+"),
     re.compile(r"\[flashinfer_sparse_mla_warmup\.py:\d+\] Warming up DeepSeek"),
+    # Hugging Face renaming a processor class, not the server choosing anything.
+    re.compile(r"\[transformers\] `\w+` is deprecated\."),
+    # CPU pin-buffer warmup: a count of tensors and a duration, printed per worker while the
+    # pin budget is being spent. The three lines are one process (`Allocating 18 CPU tensors…
+    # … Completed CPU memory pinning: 18 tensors pinned in 0.491 s`), and the seconds differ
+    # between two runs of the same build.
+    re.compile(r"\[gpu_worker\.py:\d+\] (Allocating \d+ CPU tensors\.\.\."
+               r"|Starting to pin memory in background\.\.\."
+               r"|Completed CPU memory pinning: \d+ tensors pinned in [\d.]+ s)"),
+    # The header that introduces the device-side detail read above; every word of it is in the
+    # `hccl.device_error` line that follows.
+    re.compile(r"^Error task reported by the device stream\.\[FUNC:"),
     # A wrapper script's own output, not the server's: the benchmark that launched vLLM
     # prints which config it is running. Auditing those lines finds no rule that could
     # ever read them, because they are not vLLM log lines.

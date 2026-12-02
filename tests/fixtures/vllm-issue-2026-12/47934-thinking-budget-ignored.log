@@ -1,0 +1,1 @@
+(APIServer pid=14172) WARNING 07-08 00:02:05 [vllm.py:2149] Model Runner V2 does not yet support the thinking_token_budget request parameter. Set VLLM_USE_V2_MODEL_RUNNER=0 if this is required.

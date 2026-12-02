@@ -1,0 +1,5 @@
+      The error from device(chipId:3, dieId:0), serial number is 1, notify wait timeout occurred during task execution, stream_id:142, sq_id:146, task_id:58414, notify_id=7260, timeout=204s.[FUNC:ProcessStarsWaitTimeoutErrorInfo][FILE:device_error_proc.cc][LINE:1132]
+    Error task reported by the device stream.[FUNC:ProcessStarsWaitTimeoutErrorInfo][FILE:device_error_proc.cc][LINE:1147]
+      The error from device(chipId:3, dieId:0), serial number is 2, notify wait timeout occurred during task execution, stream_id:143, sq_id:147, task_id:22772, notify_id=7415, timeout=204s.[FUNC:ProcessStarsWaitTimeoutErrorInfo][FILE:device_error_proc.cc][LINE:1132]
+      The error from device(chipId:3, dieId:0), serial number is 8, sqe error occurred during task execution, stream_id:40, task_id:39255, sq_id:9, sq_head:12.[FUNC:ProcessStarsSqErrorInfo][FILE:device_error_proc.cc][LINE:1445]
+    An timeout occurs when the Notify register waits for execution. Waiting peer rank: 3; task information: streamID:[142], taskID[58414], taskType[Notify Wait], tag[ReduceScatter_group_name_StringReduceScatterFastDoubleRingFor91093Executor_device], AlgType(level 0-1-2):[ring-

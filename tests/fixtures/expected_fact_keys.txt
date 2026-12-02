@@ -170,10 +170,13 @@ gpu.total_gib
 gpu.utilization
 gpu.utilization_effective
 gpu.utilization_to_match_kv_cache
+hccl.device_error
 hccl.dispatch_timeout
+hccl.notify_wait
 jit.monitor_mode
 jit.warmup_s
 kernel.cuda_error
+kernel.custom_allreduce_graphs
 kernel.flashinfer_autotune
 kernel.ir_op.fused_add_rms_norm
 kernel.ir_op.gelu_and_mul_sparse
@@ -258,6 +261,7 @@ server.scale_out
 server.tasks
 server.url
 serving.chat_template_content_format
+serving.ignored_param
 shm.broadcast_stalls
 shm.broadcast_wait_s
 spec.mtp_forward_repeat
@@ -272,8 +276,10 @@ torch.oom_requested_mib
 torch.oom_total_gib
 transfer.connector
 transfer.custom_mem_pool
+transfer.kv_connector
 transfer.nixl_backend
 transfer.offloading_spec
+transfer.register_error
 transfer.staging_buffer_mib
 transfer.staging_buffers
 transfer.staging_method

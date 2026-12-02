@@ -100,11 +100,11 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 
 ## Where it landed
 
-| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 | 0.4.126 | 0.4.127 |
-|---|---|---|---|---|---|---|
-| lines worth a look | 1 077 | 1 053 | 753 | 623 | 524 | **402** |
-| distinct shapes | 351 | — | 284 | 252 | 228 | **214** |
-| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 | 2 867 | 2 911 |
+| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 | 0.4.126 | 0.4.127 | 0.4.128 |
+|---|---|---|---|---|---|---|---|
+| lines worth a look | 1 077 | 1 053 | 753 | 623 | 524 | 402 | **324** |
+| distinct shapes | 351 | — | 284 | 252 | 228 | 214 | **200** |
+| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 | 2 867 | 2 911 | 2 932 |
 
 The 524 left after 0.4.126 were what the sample really contains. A keyword sweep over the 623
 this tranche started from — not a claim about correctness, just a first sort — put 270 in
@@ -136,6 +136,14 @@ watchdog, vllm#46509), the custom-all-reduce spelling of `kernel.cuda_error`
 (vllm#57423). Four blocks of warmup progress became noise: `[AutoTuner]: Tuning … N%|`,
 `Autotuning process ends`, `Compile and warming up model for size N`, `Warming up DeepSeek V4
 sparse MLA attention for mixed tokens=N`.
+
+0.4.128 read the Ascend *device's* half of vllm#70943: the seven serial-numbered notify waits
+are one `hccl.device_error` value with the deadline (`notify wait timeout 204s (chip 3 die 0)`)
+and the host-side `hccl.notify_wait` names the peer and the reduce-scatter tag. The same tranche
+took Mooncake's registration failure to `transfer.register_error` (which ranks never joined),
+the V2 runner's dropped request parameter to `serving.ignored_param`, custom all-reduce's
+`0 cuda graph addresses` and the connector base class. Noise: a Hugging Face class rename, the
+pin-buffer warmup triple, and the "Error task reported by the device stream" header.
 
 Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is `audit.unread_samples()` then `audit.split()` — note that `unread()` alone returns
