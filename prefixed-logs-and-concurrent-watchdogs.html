@@ -104,6 +104,18 @@ name says which role, and both halves of the tag space (<code>(EngineCore_DP0 pi
 <code>(EngineCore_DP0)</code>) are the same process. The corpus says the widening changed nothing else —
 <code>0 lost, 0 changed, 0 added</code> over the 74 logs that already existed, and the one value that
 moved is this fixture.</p>
+<p>The sum was the smaller half of it. <code>tools/prefix_audit.py</code> puts the tag in front of every
+line of every fixture and reads the corpus twice, and the number it returns for the shape
+0.34 prints is the pre-fix number, not a rounding error:</p>
+<pre><code>$ python tools/prefix_audit.py --tag &quot;(APIServer) &quot; --old ...\sd118\Scripts\python.exe
+old  (APIServer)  -&gt; 75 file(s): 38 lose facts, 18 parse empty, 746 keys lost, 0 unreadable
+tree (APIServer)  -&gt; 75 file(s): 0 lose facts, 0 parse empty, 0 keys lost, 0 unreadable
+</code></pre>
+<p>Thirty-eight files, eighteen of them parsed to <em>nothing</em>, because 0.4.118 stripped a tag only
+when it carried a pid and 0.34's logger does not. That is the same file set 0.4.117 lost
+before any tag handling existed (712 keys then — fewer rules to lose), so between 0.4.117 and
+0.4.118 this shape had not moved at all. The pid form, for contrast: <code>0 lose facts</code> on both
+readers, because that is the one the older fix was written against.</p>
 <h2>The tag cost more than one number</h2>
 <p>Stripping the prefix is not cosmetic. The env dump, the version line, the worker table — the
 rules that read them are anchored (<code>^vLLM Version</code>, <code>^env:</code>, …), because an unanchored
