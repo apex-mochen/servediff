@@ -1,5 +1,7 @@
 # Your PowerShell redirect wrote UTF-16, and every log tool read it as mojibake
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 You captured a server log on Windows the natural way:
 
 ```powershell

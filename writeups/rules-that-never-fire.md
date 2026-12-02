@@ -1,5 +1,7 @@
 # Fourteen rules that never fired
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 `servediff` reads a startup log with a table of 199 regular expressions. Each one is
 paired with the fact it emits: `Using (\S+) attention backend` becomes
 `backend.attention`, `Capturing CUDA graphs \(([^)]+)\)` becomes `cuda_graph.captured`.

@@ -1,5 +1,7 @@
 # vLLM: "No available shared memory broadcast block found in 60 seconds" — what the line means, and how to tell which failure you have
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 This string shows up in dozens of threads, and the two answers that dominate search results are
 "increase `/dev/shm`" and "it is still compiling". Both are sometimes right. Both are wrong often
 enough that people keep re-posting the same log.

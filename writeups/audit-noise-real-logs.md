@@ -1,5 +1,7 @@
 # What `servediff audit` is for, measured on five full logs
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 `servediff diff` answers "what changed between these two startups". `servediff audit`
 answers the question that makes `diff` trustworthy: **which lines did the parser fail to
 read?** Without it, a fact missing after an upgrade is indistinguishable from a setting the

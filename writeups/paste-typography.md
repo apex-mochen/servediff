@@ -1,5 +1,7 @@
 # The log you pasted is not the log the server wrote
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 Two pastes, two different losses, same cause: a forum or a chat client rewrites punctuation,
 and every rule in this tool is written against the ASCII the server prints.
 

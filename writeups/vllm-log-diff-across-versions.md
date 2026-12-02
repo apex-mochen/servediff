@@ -1,5 +1,7 @@
 # Diffing two vLLM startup logs from different versions: 59 of 75 rows mean "that build printed a line this one did not"
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 The usual reason to diff two startup logs is an upgrade: the old run worked, the new run is
 slower, and the question is "did the server actually run the same thing?". Put a 0.28.0 log
 and a 0.33.0 log side by side and you get a table — but most of that table is not about your

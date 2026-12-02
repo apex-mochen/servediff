@@ -1,5 +1,7 @@
 # The same box, measured twice: why a diff has to agree with itself
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 A diff tool earns trust the first time it tells you something you did not know, and loses
 it the first time it tells you that two identical runs differ. This note is about the second
 case, because it is the one that never shows up in a demo on one machine.

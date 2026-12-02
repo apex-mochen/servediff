@@ -1,5 +1,7 @@
 # `Async scheduling will be disabled because it is not supported with the ray distributed executor backend`
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 The line is a WARNING on a 4-node vLLM run, and the flag it contradicts was accepted:
 
 ```

@@ -1,5 +1,7 @@
 # The environment dump is a log too
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 When a server misbehaves, people paste the output of `collect_env.py` into the issue. It reads like
 a wall of versions — but it is the same kind of object as any other startup log: a handful of
 numbered lines, each one a statement about what the process could see. `servediff show` reads it

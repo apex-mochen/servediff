@@ -1,5 +1,7 @@
 # Seven differences that were one file ending
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 You have a server that never came up. You have the log of the healthy run before the
 upgrade. `servediff diff hung.log healthy.log` is exactly the tool for that pair, and it
 answers like this:

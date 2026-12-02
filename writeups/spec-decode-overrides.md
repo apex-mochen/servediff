@@ -1,5 +1,7 @@
 # “min_p and logit_bias parameters won’t work with speculative decoding” — three settings spec decode changes without saying so in the flags
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 vLLM prints this warning once, at startup, per process:
 
 ```

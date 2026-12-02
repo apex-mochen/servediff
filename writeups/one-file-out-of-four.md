@@ -1,5 +1,7 @@
 # One file out of four: `servediff audit <dir>` on a corpus rotated the way logrotate does it
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 `servediff audit <dir>` is the command that answers "is my parser behind this corpus of logs".
 Its scope is therefore part of its answer. Until 0.4.109 the scope was two suffixes —
 `*.log` and `*.log.gz` — and logrotate's default layout is neither of those:

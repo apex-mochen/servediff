@@ -1,5 +1,7 @@
 # `CUDA out of memory` on a card that looks free: read which "free" the line means
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 You sized the model against `nvidia-smi`, the card showed plenty free, and vLLM died with
 `torch.OutOfMemoryError`. A minute later `nvidia-smi` looks free again, so the obvious conclusion is
 that vLLM is misreading the card. It is not. The failure line carries three numbers, and the

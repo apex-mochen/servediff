@@ -1,5 +1,7 @@
 # Same flags, 0.28 dies on WSL and 0.30 starts — what the startup log reveals
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 A write-up of one real upgrade, kept in the repo so the diff below has a permanent home
 instead of living only inside a release note.
 

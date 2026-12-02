@@ -1,5 +1,7 @@
 # 198 regexes per line, 1 456 284 times
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 A stranger's vLLM startup log is not 2 000 lines. With `VLLM_LOGGING_LEVEL=DEBUG`,
 tensor-parallel workers, and CUDA graph capture, a 70 B model's dry run lands
 around 100 MB. I generated one — 1 456 284 lines, 96 MB — and pointed the tool at it.

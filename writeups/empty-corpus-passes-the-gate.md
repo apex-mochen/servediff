@@ -1,5 +1,7 @@
 # A gate that measured zero logs and reported green
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 `servediff audit <dir> --max-shapes 0` is the shape a CI gate takes: any line the parser cannot
 read is a shape worth a look, and zero is the only acceptable number. Point it at a directory
 that holds no logs at all and, until 0.4.111, this is the whole exchange:

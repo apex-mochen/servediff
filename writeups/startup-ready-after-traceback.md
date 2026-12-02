@@ -1,5 +1,7 @@
 # "The server is fired up and ready to roll!" — four lines after the traceback that a diff read as a server which never started
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 A startup log can record two attempts in one file. The process dies, the supervisor restarts
 it, the restart comes up. Read from the top, that log says `failed` first, and any tool that
 stops reading there will describe the wrong run — including the tool in this repo, until

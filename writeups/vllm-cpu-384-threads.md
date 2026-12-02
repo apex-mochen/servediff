@@ -1,5 +1,7 @@
 # vLLM CPU backend on a 384-thread box: "only two cores are busy" — what the startup log already answers
 
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
 A June 2026 report on a 2× EPYC 9655 (384 threads, 1.5 TB RAM, CPU-only, Qwen3-8B) says the
 server comes up but `htop` shows about two threads pegged, and the thread settled it with
 "downgrading to 0.19.1 solved it". Nothing in the paste was ever checked against the flags
