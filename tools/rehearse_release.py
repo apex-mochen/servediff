@@ -93,6 +93,21 @@ def venv_with(python: str, path: Path, packages: list[str], cwd: Path):
     return py, code, text
 
 
+def failure_detail(text: str) -> str:
+    """The line that says *why* a step failed, not the last line it printed.
+
+    `invariants.py` prints one line per check and exits 1 if any failed, so a check that
+    failed early is followed by `ok` lines: the last line of output names a passing check
+    and the failing one is invisible in the report.
+    """
+    lines = [ln.strip() for ln in text.strip().splitlines()]
+    for i, ln in enumerate(lines):
+        if ln.startswith("FAIL"):
+            nxt = lines[i + 1] if i + 1 < len(lines) else ""
+            return f"{ln} — {nxt}" if nxt else ln
+    return lines[-1] if lines else ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default=".")
@@ -127,7 +142,7 @@ def main() -> int:
 
     for name, script in (("corpus invariants", "tools/invariants.py"), ("rule coverage", "tools/rule_coverage.py")):
         code, text = run([build_py, script, "--repo", "."] if script.endswith("rule_coverage.py") else [build_py, script], cwd=tree)
-        step(name, code == 0, text.strip().splitlines()[-1] if text.strip() else "")
+        step(name, code == 0, failure_detail(text))
 
     code, text = run([build_py, "tools/check_wheel.py", "--repo", ".", "--out", out / "wheelcheck"], cwd=tree)
     step("check_wheel", code == 0, text.strip().splitlines()[-1] if text.strip() else "")

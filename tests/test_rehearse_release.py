@@ -48,3 +48,22 @@ def test_a_build_without_a_tarball_still_reports_every_step(tmp_path, capsys, mo
     assert "FAIL tests inside the sdist" in out
     # the run ends with a count, not a traceback: only the build and what depends on it failed
     assert "5/11 steps passed" in out
+
+
+def test_a_failed_check_is_named_even_when_later_checks_pass():
+    """`invariants.py` prints one line per check and exits 1 if any failed. Reporting the last
+    line then names a passing check — `ok diff on gz agrees with plain` — and the one that
+    failed is invisible, which is how a 10/11 rehearsal reads like a mystery."""
+    tool = load_tool()
+    text = (
+        "72 log(s) under /tmp/tree/tests/fixtures\n"
+        "ok    self-diff is empty             72 log(s)\n"
+        "FAIL  text/json/markdown agree       1 log(s)\n"
+        "        tests/fixtures/vllm-2026-10/a.log\n"
+        "ok    diff on gz agrees with plain   72 pair(s)\n"
+    )
+    assert tool.failure_detail(text) == (
+        "FAIL  text/json/markdown agree       1 log(s)"
+        " — tests/fixtures/vllm-2026-10/a.log")
+    assert tool.failure_detail("") == ""
+    assert tool.failure_detail("all fine\nsecond") == "second"
