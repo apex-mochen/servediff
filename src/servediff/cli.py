@@ -1639,6 +1639,28 @@ def bounds_notes(parsed: dict, rows: list[dict]) -> list[str]:
             " a faster startup"]
 
 
+_DEAD_MEMBER = ("WorkerProc hit an exception", "WorkerProc initialization failed",
+                "died unexpectedly")
+
+
+def _dead_member_line(facts: dict) -> int:
+    """The line that says a worker is gone, whichever way vLLM said it.
+
+    Three messages mean the same thing at different moments: a worker that dies inside a
+    collective RPC, a worker that never came up, and a worker the executor finds dead. All
+    three leave the engine core addressing a member that will never answer, so the sentence
+    that explains the waits must not be tied to one wording.
+    """
+    for key in ("startup.error", "startup"):
+        fact = facts.get(key)
+        if fact is None:
+            continue
+        for lineno, text in fact.evidence:
+            if any(marker in text for marker in _DEAD_MEMBER):
+                return lineno
+    return 0
+
+
 def stall_notes(parsed: dict) -> list[str]:
     """Multiply the two numbers a stalled startup prints, because nobody does it.
 
@@ -1684,19 +1706,15 @@ def stall_notes(parsed: dict) -> list[str]:
         notes.append(f"this startup waited {seconds} s ({human}) for a free broadcast block,"
                      f" across {count} interval(s){state}; the sum is a floor, the first wait"
                      " began before line 1")
-    # A worker exception in the same file turns the waits from a question into an answer: the
-    # engine is not waiting for a free block, it is waiting on a member that already died. Only
-    # said when the exception is printed before the first wait, because that is the order the
-    # causality has; a worker that dies after the waits does not explain them.
-    error = parsed["facts"].get("startup.error")
-    if error is not None and any("WorkerProc hit an exception" in str(v) for v in error.values):
-        err_line = error.evidence[0][0] if error.evidence else 0
-        stall_line = stalls.evidence[0][0] if stalls.evidence else 0
-        if err_line and stall_line and err_line < stall_line:
-            notes.append(f"a worker exception was printed at line {err_line}, before the first"
-                         f" wait at line {stall_line}: the engine is waiting on a member that"
-                         " already died, so the repeats are the watchdog, not a block that never"
-                         " came free")
+    # A dead member turns the waits from a question into an answer: the engine is not waiting
+    # for a free block, it is waiting on a worker that is gone. Only said when the death is
+    # printed before the first wait, because that is the order causality has; a worker that
+    # dies after the waits does not explain them.
+    dead = _dead_member_line(parsed["facts"])
+    if dead and stalls.evidence and dead < stalls.evidence[0][0]:
+        notes.append(f"a worker died at line {dead}, before the first wait at line"
+                     f" {stalls.evidence[0][0]}: the engine is waiting on a member that is gone,"
+                     " so the repeats are the watchdog, not a block that never came free")
     return notes
 
 
