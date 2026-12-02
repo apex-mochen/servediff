@@ -84,6 +84,22 @@ name says which role, and both halves of the tag space (`(EngineCore_DP0 pid=671
 `0 lost, 0 changed, 0 added` over the 74 logs that already existed, and the one value that
 moved is this fixture.
 
+The sum was the smaller half of it. `tools/prefix_audit.py` puts the tag in front of every
+line of every fixture and reads the corpus twice, and the number it returns for the shape
+0.34 prints is the pre-fix number, not a rounding error:
+
+```
+$ python tools/prefix_audit.py --tag "(APIServer) " --old ...\sd118\Scripts\python.exe
+old  (APIServer)  -> 75 file(s): 38 lose facts, 18 parse empty, 746 keys lost, 0 unreadable
+tree (APIServer)  -> 75 file(s): 0 lose facts, 0 parse empty, 0 keys lost, 0 unreadable
+```
+
+Thirty-eight files, eighteen of them parsed to *nothing*, because 0.4.118 stripped a tag only
+when it carried a pid and 0.34's logger does not. That is the same file set 0.4.117 lost
+before any tag handling existed (712 keys then — fewer rules to lose), so between 0.4.117 and
+0.4.118 this shape had not moved at all. The pid form, for contrast: `0 lose facts` on both
+readers, because that is the one the older fix was written against.
+
 ## The tag cost more than one number
 
 Stripping the prefix is not cosmetic. The env dump, the version line, the worker table — the
