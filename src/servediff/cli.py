@@ -1857,6 +1857,11 @@ def only_matches(key: str, patterns) -> bool:
     return False
 
 
+def _engine_label(name) -> str:
+    """How a side is named in the cross-engine note: a file with no engine line is not `None`."""
+    return name if name else "an unnamed file"
+
+
 def _fmt(value) -> str:
     text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
     return text if len(text) <= 60 else text[:57] + "..."
@@ -3338,7 +3343,8 @@ def _run(argv=None) -> int:
             all_rows=bool(args.all), why=why[0], why_omitted=why[1]))
     else:
         if a["engine"] != b["engine"]:
-            print(f"note: comparing {a['engine']} with {b['engine']}; only shared facts line up\n")
+            print(f"note: comparing {_engine_label(a['engine'])} with "
+                  f"{_engine_label(b['engine'])}; only shared facts line up\n")
         for side, parsed in (("baseline", a), ("candidate", b)):
             for warning in _startup_warnings(side, parsed):
                 print(f"warning: {warning}\n")

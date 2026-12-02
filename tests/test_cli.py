@@ -2068,6 +2068,23 @@ def test_a_worker_oom_keeps_the_numbers_and_drops_the_death_marker():
     assert "torch.oom_requested_mib" not in f
 
 
+def test_the_two_oom_wordings_compare_on_the_same_four_numbers(capsys):
+    # torch's one-line wording (a card shared with another process) and its two-line wording
+    # (a card whose segments are the problem) report the same four keys, so a diff of two
+    # reports puts them side by side. The holder row is the one that differs in kind: it only
+    # exists in the wording that names another process.
+    holder = FIX / "vllm-forum-2025-07" / "qwen-vram-enough-but-oom.log"
+    segments = FIX / "vllm-issue-2026-10" / "60471-flashinfer-workspace-oom.log"
+    assert servediff.main(["diff", str(holder), str(segments)]) == 1
+    out = capsys.readouterr().out
+    for key in ("torch.oom_device", "torch.oom_free_mib",
+                "torch.oom_requested_mib", "torch.oom_total_gib"):
+        assert key in out, key
+    assert "torch.oom_holder_gib" in out and "only_baseline" in out
+    # The side with no engine line is named as a file, not printed as `None`.
+    assert "comparing vllm with an unnamed file" in out
+
+
 def test_the_tp8_report_log_leaves_nothing_unread_because_these_facts_are_read():    # Every line below is a shape the audit named as "no rule reads them" on a real
     # vLLM 0.23.1 TP=8 startup log. They are the configuration that made that run
     # different, so each one has to become a fact rather than stay in a list of
