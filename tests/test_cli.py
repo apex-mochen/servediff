@@ -4144,6 +4144,32 @@ def test_the_same_watchdog_under_a_tag_without_a_pid_is_one_minute_not_two(tmp_p
     assert servediff._normalize("(see the note) INFO 12-01 08:47:34 x") == "(see the note) INFO 12-01 08:47:34 x"
 
 
+def test_the_breakable_graph_line_decides_a_hang_and_a_diff_can_show_it(tmp_path, capsys):
+    """vLLM 0.34 captures with the breakable graph by default (vllm#69890, SM120).
+
+    The reporter's whole report is three lines: two watchdogs and `[breakable_cudagraph.py:302]
+    Breakable CUDA graph enabled`. Before 0.4.122 `audit` called that line "worth a look — no
+    rule reads them", and the reporter's own control run (`VLLM_USE_BREAKABLE_CUDAGRAPH=0`)
+    would have diffed as identical on the one path that differs.
+    """
+    source = (Path(__file__).parent / "fixtures" / "vllm-issue-2026-12"
+              / "69890-breakable-cudagraph-hang.log")
+    parsed = servediff.parse(source.read_text(encoding="utf-8"))
+    assert parsed["facts"]["cuda_graph.breakable"].value == "enabled"
+    assert parsed["facts"]["shm.broadcast_wait_s"].value == 120
+
+    off = tmp_path / "breakable-off.log"
+    off.write_text(source.read_text(encoding="utf-8").replace(
+        "Breakable CUDA graph enabled", "Breakable CUDA graph disabled"), encoding="utf-8")
+    assert servediff.main(["diff", str(off), str(source)]) == 1
+    out = capsys.readouterr().out
+    assert "cuda_graph.breakable" in out, out
+    assert "enabled" in out and "disabled" in out
+    # `audit` must stop calling the line unread: that sentence is the one a reporter reads as
+    # "the tool found something" and then finds nothing.
+    assert servediff.main(["audit", str(source)]) == 0
+
+
 def test_concurrent_rank_watchdogs_do_not_add_up_to_one_runs_wait(tmp_path, capsys):
     # Four EngineCores print the same 60 s watchdog in the same minute (vllm#70943). Summing
     # them reported a four-minute hang for a run that was stuck for one.

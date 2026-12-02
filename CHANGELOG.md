@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.4.122
+
+#69890 reduces an SM120 hang to three lines: two watchdogs and one configuration decision the
+reporter calls "the last meaningful line before the spin".
+
+```text
+(EngineCore pid=422) INFO [shm_broadcast.py:878] No available shared memory broadcast block found in 60 seconds. …
+[breakable_cudagraph.py:302] Breakable CUDA graph enabled
+```
+
+The watchdogs were read; the third line was not, and `audit` said so out loud:
+
+```text
+$ servediff audit 69890.log
+69890.log: 1 unread line(s), 1 shape(s)
+  1 line(s) worth a look — no rule reads them and they are not routes, banners, deprecations, progress bars or access logs:
+     1  [breakable_cudagraph.py:302] Breakable CUDA graph enabled
+```
+
+That is the line vLLM 0.34 turns on by default and the reporter turned off by hand
+(`VLLM_USE_BREAKABLE_CUDAGRAPH=0`, which still hung) before finding that `--enforce-eager` serves.
+Without a rule, the control run and the failing run compared as identical on the one path that
+differs:
+
+```text
+$ servediff diff breakable-off.log 69890.log
+fact                             baseline                 candidate                status
+cuda_graph.breakable             disabled                 enabled                  changed
+```
+
+`audit` now reports `0 unread line(s)`, and the two watchdogs still read as one process's two
+intervals — `120` s, because one process printed both.
+
+The fixture is three lines verbatim with a provenance file: what it resolves, and what it cannot
+(nothing here dates the intervals or names the kernel that refuses to capture).
+
+293 tests, 204 line rules, 76 logs, 280 fact keys.
+
 ## 0.4.121
 
 The other thing people paste when a server hangs is a stack. `py-spy dump` gives

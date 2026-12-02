@@ -248,7 +248,8 @@ GLOSSARY: dict[str, Gloss] = {
     ),
     "cuda_graph": Gloss(
         "CUDA graph capture: mode, how many graphs, seconds and GiB spent, and the pool "
-        "they reserve; cuda_graph.profiling says whether the profile pass includes them.",
+        "they reserve; cuda_graph.profiling says whether the profile pass includes them, and "
+        "cuda_graph.breakable says which capture path ran (0.34's breakable graph or not).",
         "count, seconds, GiB",
         "capture time is startup time and pool GiB is memory the cache cannot use; two "
         "runs can differ in both and only one of them is a regression",
@@ -546,6 +547,7 @@ KNOWN_KEYS = frozenset((
     "cuda_graph.capture_gib",
     "cuda_graph.capture_s",
     "cuda_graph.captures",
+    "cuda_graph.breakable",
     "cuda_graph.mode",
     "cuda_graph.pool_gib",
     "cuda_graph.profiling",

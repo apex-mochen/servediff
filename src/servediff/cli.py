@@ -842,6 +842,14 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
      lambda m: [("torch.oom_device", int(m[1])),
                 ("torch.oom_free_mib", round(float(m[3]) * (1024 if m[4] == "GiB" else 1), 2)),
                 ("torch.oom_total_gib", float(m[2]))]),
+    # The graph path vLLM 0.34 turns on by default: "Breakable CUDA graph enabled" from
+    # breakable_cudagraph.py. It decides which capture path runs, and it is the line a hang
+    # report is usually reduced to -- #69890 on SM120 hangs with it and serves with
+    # --enforce-eager, and the reporter also tried VLLM_USE_BREAKABLE_CUDAGRAPH=0. Without a
+    # row, a diff of those two runs says nothing changed on a path that did. Appended at the
+    # end on purpose: tests/test_rule_coverage.py indexes SYNTHETIC by rule position.
+    (re.compile(r"Breakable CUDA graph (enabled|disabled)"),
+     lambda m: [("cuda_graph.breakable", m[1])]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

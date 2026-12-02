@@ -65,6 +65,7 @@ cpu.threads_bind_mode
 cpu.torch_parallelism
 cpu.torch_threads
 cuda_graph
+cuda_graph.breakable
 cuda_graph.capture_gib
 cuda_graph.capture_s
 cuda_graph.captures
