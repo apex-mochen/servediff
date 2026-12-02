@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The collective timed out; the device was inside a quant kernel</title>
+<meta name="description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/the-operator-name-is-the-diagnosis.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="The collective timed out; the device was inside a quant kernel">
+<meta property="og:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/the-operator-name-is-the-diagnosis.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The collective timed out; the device was inside a quant kernel">
+<meta name="twitter:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>The collective timed out; the device was inside a quant kernel</h1>
+<blockquote>
+<p>From the tool: <code>pip install servediff</code> — then <code>servediff show run.log</code> answers the same question about your log, with line numbers.</p>
+</blockquote>
+<p>An Ascend 910B run of a DeepSeek-family model stopped producing tokens.
+<a href="https://github.com/vllm-project/vllm/issues/70943">vllm#70943</a> has the paste: a wall of
+<code>torch_npu</code> warnings, four of them saying this:</p>
+<pre><code class="language-text">W1130 09:04:50.590514  1468 ../torch_npu/csrc/distributed/ProcessGroupHCCL.cpp:982]
+  Process group work ALLGATHER, seq_num 3585936 dispatch timeout. device 3:
+  the current working operator name is aclnnDynamicQuantV2.
+W1130 09:04:50.590523  1468 ... Process group work ALLTOALL_BASE, seq_num 3585937 ...
+W1130 09:04:50.590530  1468 ... Process group work REDUCE_SCATTER, seq_num 3585938 ...
+W1130 09:04:50.590537  1468 ... Process group work ALLGATHER, seq_num 3585939 ...
+</code></pre>
+<p>Read as four warnings, this paste says "collectives are timing out" — true, and it describes
+every multi-node hang that ever was. Read as a sequence, it says something sharper: <strong>four
+different collectives give up within 23 microseconds of each other, on device 3, and all four
+name the same operator.</strong> All-gather, all-to-all, reduce-scatter and a second all-gather cannot
+individually be slow while one quant kernel is the thing the device is inside. What timed out is
+the <em>dispatch</em>: the collective never got into the stream at all. The link was not the problem,
+the launch order was.</p>
+<p>Until 0.4.127 every line of that shape was "worth a look" in <code>servediff audit</code> — 28 of them
+across the 70 real pastes in the survey, all unreadable, all asking a reader to notice by eye
+that the operator field repeats. It is one fact now:</p>
+<pre><code class="language-text">$ servediff show 70943-hccl-dispatch-timeout.log --json
+  &quot;hccl.dispatch_timeout&quot;: {
+    &quot;value&quot;: [
+      &quot;ALLGATHER seq_num 3585936 on device 3 (inside aclnnDynamicQuantV2)&quot;,
+      &quot;ALLTOALL_BASE seq_num 3585937 on device 3 (inside aclnnDynamicQuantV2)&quot;,
+      &quot;REDUCE_SCATTER seq_num 3585938 on device 3 (inside aclnnDynamicQuantV2)&quot;,
+      &quot;ALLGATHER seq_num 3585939 on device 3 (inside aclnnDynamicQuantV2)&quot;
+    ],
+    &quot;evidence&quot;: [[1, &quot;W1130 09:04:50.590514  1468 … Process group work ALLGATHER, seq_num 3585936 …&quot;], …]
+  }
+</code></pre>
+<p>Which is the whole point of reading a log into facts rather than grepping it: the repeated field
+is now a column. Two pastes from the same box before and after a change stop being "the hang
+looked the same" and become "same four collectives, same device, a different operator".</p>
+<p><code>seq_num</code> is kept because it orders the four events; it is dropped from time comparisons, because
+it counts from process start and is not a clock. The timestamps (<code>09:04:50.590514</code> → <code>.590537</code>)
+are dropped for the same reason <code>same-box-twice</code> drops durations: they move between runs of the
+same build.</p>
+<p>The same reading applies to the NVIDIA-side counterpart in
+<a href="https://github.com/vllm-project/vllm/issues/46509">vllm#46509</a>, where a wide-EP prefill pod
+never produced a first token:</p>
+<pre><code class="language-text">$ servediff show 46509-deepep-timeout.log --json
+  &quot;moe.deepep_timeout&quot;: {
+    &quot;value&quot;: [
+      &quot;rank 7 thread 0 (value 1024)&quot;, &quot;rank 7 thread 1 (value 0)&quot;,
+      &quot;rank 7 thread 2 (value 0)&quot;, &quot;rank 7 thread 3 (value 0)&quot;
+    ]
+  }
+</code></pre>
+<p>DeepEP's own watchdog fires per rank and per stream. Four streams on rank 7, one of them parked
+on a non-zero counter — that is a different shape from "every rank waiting", which is what a
+paste looks like when the peer never arrived at all.</p>
+<h2>What this does not claim</h2>
+<p><code>dispatch timeout</code> is the framework's word for "I gave up waiting to launch", not a diagnosis of
+why. Both facts record that the wait happened, on which ranks/streams/devices, and what the device
+was doing at that instant. They do not say which rank started the wait first — the HCCL lines
+carry no rank, and DeepEP's line carries one rank because only one rank printed.</p>
+<h2>The numbers behind this tranche</h2>
+<p>Same 70 pastes, same counting method (<code>audit</code> worth-a-look, not the older <code>unread()</code>):</p>
+<pre><code class="language-text">0.4.126   524 worth-a-look   2 867 noise   228 shapes
+0.4.127   402 worth-a-look   2 911 noise   214 shapes
+</code></pre>
+<p>Five facts (these two plus <code>kernel.cuda_error</code> for custom all-reduce failures, <code>dist.store_error</code>
+for NCCL's store probe, and <code>kernel.flashinfer_autotune</code>'s bucket set) and four blocks of warmup
+progress turned back into noise — <code>[AutoTuner]: Tuning … N%|</code>, <code>Autotuning process ends</code>,
+<code>Compile and warming up model for size N</code>, <code>Warming up DeepSeek V4 sparse MLA attention for
+mixed tokens=N</code>.</p>
+</body>
+</html>

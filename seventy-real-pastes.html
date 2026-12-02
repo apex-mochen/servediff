@@ -145,6 +145,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <th>0.4.124</th>
 <th>0.4.125</th>
 <th>0.4.126</th>
+<th>0.4.127</th>
 </tr>
 </thead>
 <tbody>
@@ -154,7 +155,8 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>1 053</td>
 <td>753</td>
 <td>623</td>
-<td><strong>524</strong></td>
+<td>524</td>
+<td><strong>402</strong></td>
 </tr>
 <tr>
 <td>distinct shapes</td>
@@ -162,7 +164,8 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>—</td>
 <td>284</td>
 <td>252</td>
-<td><strong>228</strong></td>
+<td>228</td>
+<td><strong>214</strong></td>
 </tr>
 <tr>
 <td>lines classified noise</td>
@@ -171,13 +174,15 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>2 701</td>
 <td>2 810</td>
 <td>2 867</td>
+<td>2 911</td>
 </tr>
 </tbody>
 </table>
-<p>The remaining 524 are what the sample really contains. A keyword sweep over the 623 I started
-this tranche with — not a claim about correctness, just a first sort — put 270 in failure lines,
-93 in progress bars and the rest in neither bucket. That number is the useful one: it is the
-size of the queue, measured on the logs people actually paste, instead of guessed.</p>
+<p>The 524 left after 0.4.126 were what the sample really contains. A keyword sweep over the 623
+this tranche started from — not a claim about correctness, just a first sort — put 270 in
+failure lines, 93 in progress bars and the rest in neither bucket. That number is the useful
+one: it is the size of the queue, measured on the logs people actually paste, instead of
+guessed.</p>
 <p>0.4.125 took the next 130 off it, both classes the sweep named: 104 were a crash dump's native
 <code>frame #N:</code> backtrace (vllm#49101 — the facts live in the error line above the stack), and 26
 were settings vLLM prints when KV leaves the card or a wheel disables a kernel path
@@ -191,6 +196,15 @@ faults hiding behind scaffolding: <code>kernel.cuda_error an illegal memory acce
 (vllm#51297, where vLLM's four-line advice block was arriving as four findings per crash) and
 <code>dist.store_error recvValue: Connection reset by peer</code> (vllm#49101, where torch's C++
 <code>Exception raised from …</code> header introduced a stack nobody needs to read).</p>
+<p>0.4.127 took 122 more off it, again mostly by finding that a block of lines was one fact:
+<code>hccl.dispatch_timeout</code> (four Ascend collectives that gave up 23 µs apart on one device, all
+inside <code>aclnnDynamicQuantV2</code> — vllm#70943), <code>moe.deepep_timeout</code> (DeepEP's per-rank per-stream
+watchdog, vllm#46509), the custom-all-reduce spelling of <code>kernel.cuda_error</code>
+(<code>Failed: Cuda error …cuh:455 'invalid argument'</code>, vllm#49101), NCCL's store probe folded into
+<code>dist.store_error</code>, and FlashInfer's bucket set into <code>kernel.flashinfer_autotune</code>
+(vllm#57423). Four blocks of warmup progress became noise: <code>[AutoTuner]: Tuning … N%|</code>,
+<code>Autotuning process ends</code>, <code>Compile and warming up model for size N</code>, <code>Warming up DeepSeek V4
+sparse MLA attention for mixed tokens=N</code>.</p>
 <p>Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is <code>audit.unread_samples()</code> then <code>audit.split()</code> — note that <code>unread()</code> alone returns
 <em>all</em> unread lines, noise included, which is how I first reported 2 101 for a set that was

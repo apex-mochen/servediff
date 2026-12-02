@@ -267,6 +267,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a label</p>
 <p>MoE configuration the engine settled on.</p>
 <p class="note">What it does not tell you: an absent MoE config is not a bug on a dense model; it only matters when the architecture has experts</p>
+<h3><code>moe.deepep_timeout</code></h3>
+<p><strong>Measured in:</strong> ranks and streams</p>
+<p>DeepEP&#x27;s watchdog firing on one rank and one stream: &#x27;DeepEP timeout check failed: rank = 7, thread = 0, value = 1024)&#x27; -- printed once per waiting rank, so a stalled dispatch appears as a fan of these.</p>
+<p class="note">What it does not tell you: which ranks are waiting matters more than how many lines there are: every rank waits when the peer never arrived, a subset waits when the others are already ahead</p>
 <h2 id="nccl"><code>nccl</code></h2>
 <p><strong>Measured in:</strong> version, NAME=value</p>
 <p>The collective library: version, and any environment overrides that changed how it behaves.</p>
