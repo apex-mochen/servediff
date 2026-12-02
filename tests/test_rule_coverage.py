@@ -42,15 +42,6 @@ SYNTHETIC = {
             "kv_cache.transient_gib": 0.75,
         },
     ),
-    66: (
-        "(12.4 GiB KV cache is needed, which is larger than the available KV cache memory (11.9 GiB)",
-        {"kv_cache.needed_gib": 12.4, "kv_cache.available_gib": 11.9},
-    ),
-    67: (
-        "ValueError: the estimated maximum model length is 1184. Perhaps you can reduce "
-        "the model length",
-        {"model.max_len_fit": 1184},
-    ),
     133: (
         "RuntimeError: We must use the `spawn` multiprocessing start method when running "
         "with more than one GPU",

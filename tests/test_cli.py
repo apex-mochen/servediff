@@ -2105,6 +2105,19 @@ def test_the_two_oom_wordings_compare_on_the_same_four_numbers(capsys):
     assert "`torch.oom_holder_gib`" not in report
 
 
+def test_the_kv_cache_shortfall_message_yields_the_three_numbers_it_prints():
+    # vllm#71142 (RTX 5090, Qwen3.8-27B NVFP4, --max-model-len 36000): the request needs
+    # 3.35 GiB of KV cache, the card has 3.18, and the message already says where the line
+    # falls — 34 112 tokens. All three numbers sit on one physical line; the 0.17 GiB gap
+    # between the first two is the thing the operator has to close.
+    f = facts("vllm-issue-2026-12/71142-qwen3-nvfp4-kv-shortfall.log")
+    assert f["kv_cache.needed_gib"].value == 3.35
+    assert f["kv_cache.available_gib"].value == 3.18
+    assert f["model.max_len_fit"].value == 34112
+    # One error line and no ready line: the startup state cannot be anything but failed.
+    assert f["startup"].value == "failed"
+
+
 def test_the_tp8_report_log_leaves_nothing_unread_because_these_facts_are_read():    # Every line below is a shape the audit named as "no rule reads them" on a real
     # vLLM 0.23.1 TP=8 startup log. They are the configuration that made that run
     # different, so each one has to become a fact rather than stay in a list of

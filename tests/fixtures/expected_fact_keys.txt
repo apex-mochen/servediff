@@ -176,6 +176,7 @@ kernel.ir_op.gelu_and_mul_sparse
 kernel.ir_op.rms_norm
 kernel.jit_during_inference
 kv_cache.attention_block_size
+kv_cache.available_gib
 kv_cache.cpu_node
 kv_cache.dtype
 kv_cache.fp8_scaling
@@ -188,6 +189,7 @@ kv_cache.mamba_ssm_dtype
 kv_cache.max_concurrency
 kv_cache.max_seq_len
 kv_cache.memory_gib
+kv_cache.needed_gib
 kv_cache.non_kv_gib
 kv_cache.padding_layers
 kv_cache.padding_waste
@@ -207,6 +209,7 @@ mm.warmup_s
 model.architecture
 model.cast
 model.max_len
+model.max_len_fit
 model.tasks
 model_init.seconds
 model_loading.gib

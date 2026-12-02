@@ -66,6 +66,13 @@ GLOSSARY: dict[str, Gloss] = {
         "architecture is what the config declared; the backend keys are what the build "
         "actually ran with for that architecture",
     ),
+    "model.max_len_fit": Gloss(
+        "The longest sequence the engine says this card could serve, computed at the same "
+        "per-token cache cost as the length it just refused.",
+        "tokens",
+        "it assumes one request at max_model_len; with `--max-num-seqs` above one the cache is "
+        "shared, so the length that fits drops below this estimate",
+    ),
     "model_loading": Gloss(
         "The loader's own accounting of reading the checkpoint: GiB resident after load "
         "and the seconds it took.",
@@ -136,6 +143,20 @@ GLOSSARY: dict[str, Gloss] = {
         "Total tokens the cache can hold, across all sequences.",
         "tokens",
         "tokens are the invariant here; the GiB moves with the dtype and the block layout",
+    ),
+    "kv_cache.needed_gib": Gloss(
+        "What the cache would have to hold to serve one request at the model's max seq len, "
+        "as the refusal line computes it.",
+        "GiB",
+        "it is the length you asked for multiplied by this build's per-token cache cost; it "
+        "does not tell you which of the two moved between two runs",
+    ),
+    "kv_cache.available_gib": Gloss(
+        "What was left for the cache at the moment of the check, after weights, activations, "
+        "CUDA graphs and warmup inside `gpu_memory_utilization`.",
+        "GiB",
+        "it shrinks when capture sizes or warmup grow, so the same card can pass one build "
+        "and fail another at the same flags",
     ),
     "kv_cache.requested_gib": Gloss(
         "The cache size you asked for, when the version supports sizing it directly "
@@ -637,9 +658,11 @@ KNOWN_KEYS = frozenset((
     "kv_cache.mamba_mode",
     "kv_cache.mamba_page_pad",
     "kv_cache.mamba_ssm_dtype",
+    "kv_cache.available_gib",
     "kv_cache.max_concurrency",
     "kv_cache.max_seq_len",
     "kv_cache.memory_gib",
+    "kv_cache.needed_gib",
     "kv_cache.non_kv_gib",
     "kv_cache.padding_layers",
     "kv_cache.padding_waste",
@@ -659,6 +682,7 @@ KNOWN_KEYS = frozenset((
     "model.architecture",
     "model.cast",
     "model.max_len",
+    "model.max_len_fit",
     "model.tasks",
     "model_init.seconds",
     "model_loading.gib",
