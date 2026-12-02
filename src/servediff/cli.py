@@ -2416,6 +2416,61 @@ def _stats_hint(text: str) -> str:
             "while starting; add the `Initializing a V1 LLM engine` section to the paste.")
 
 
+_FRAME = re.compile(
+    r"[ \t]{2,}([A-Za-z_][\w.<>\-]*(?:\.[\w<>]+)*) \((\S+?):(\d+)\)[ \t]*$")
+
+
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def _frame_hint(text: str) -> str:
+    """Name a pasted stack for what it is, and read its top frame.
+
+    py-spy output is the other thing people paste when a server hangs — `Thread 12 (active):
+    "MainThread"` with frames under it, or just the frames, as #65387 pasted them. It carries
+    no setting, so `show` called it an empty file. The one thing a stack does say is where a
+    process is parked, so that is what the line reports: the top frame, the frame the chain
+    started from, and how many chains stop in the same call.
+
+    #65387's EngineCore chain: `SpinCondition.wait (shm_broadcast.py:206)` under
+    `EngineCore.step_with_batch_queue (core.py:736)`; #46097 pastes `cuLaunchKernel
+    (libcuda.so)` the same way.
+    """
+    chains: list[list[tuple[str, str, str]]] = []
+    current: list[tuple[str, str, str]] | None = None
+    threads = 0
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("Thread ", "Process ")):
+            threads += 1
+        m = _FRAME.match(line)
+        if m is None:
+            if stripped:
+                current = None
+            continue
+        if current is None:
+            current = []
+            chains.append(current)
+        current.append((m[1], m[2], m[3]))
+    frames = sum(len(c) for c in chains)
+    if frames < 4:
+        return ""
+    top, bottom = chains[0][0], chains[0][-1]
+    where = f"`{top[0]} ({top[1]}:{top[2]})`"
+    reached = (f" reached from `{bottom[0]} ({bottom[1]}:{bottom[2]})`"
+               if bottom != top else "")
+    same = sum(1 for c in chains if c and c[0][:2] == top[:2])
+    what = _plural(frames, "frame") + " in " + _plural(len(chains), "chain")
+    if same > 1:
+        what += f", {same} of them stopping in the same call"
+    if threads:
+        what += f" from {_plural(threads, 'thread')}"
+    return (f"note: this paste is stack frames, not a startup log — {what}; the top frame is "
+            f"{where}{reached}. A stack says where a process waits; the startup lines say what "
+            "it started with, and `servediff repeats` reads the wait's cadence from the log.")
+
+
 def _no_facts_hint(text: str) -> str:
     """Why a paste produced nothing, said in terms of what the tool reads.
 
@@ -2436,6 +2491,9 @@ def _no_facts_hint(text: str) -> str:
     stats = _stats_hint(text)
     if stats:
         return stats
+    frames = _frame_hint(text)
+    if frames:
+        return frames
     if len(lines) <= 6:
         return (f"hint: only {len(lines)} line(s) here; a startup log carries a few hundred "
                 "lines, including the resolved configuration after "

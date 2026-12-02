@@ -986,6 +986,10 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   reqs, GPU KV cache usage: 21.9%` — there is no setting to compare, so `show` names the series
   instead of calling the paste empty (`2 samples, 10 s apart; generation 1095.8 → 0.0 tokens/s,
   Running 56 → 56, KV cache 21.9%`) and asks for the `Initializing a V1 LLM engine` section.
+- When the paste is a `py-spy dump` or bare stack frames — `Thread 12 (active): "MainThread"`
+  or just `SpinCondition.wait (shm_broadcast.py:206)` under
+  `EngineCore.step_with_batch_queue` — `show` says what the stack is and reads its top frame
+  (`7 frames in 1 chain; the top frame is …`) instead of calling it an empty file.
 - When the log says `Async scheduling will be disabled because it is not supported with the
   ray distributed executor backend`,
   [writeups/ray-async-scheduling.md](https://github.com/apex-mochen/servediff/blob/main/writeups/ray-async-scheduling.md)

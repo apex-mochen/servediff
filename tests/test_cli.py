@@ -2838,6 +2838,44 @@ def test_a_stats_only_paste_says_what_it_holds_instead_of_nothing(tmp_path, caps
     assert "samples," not in capsys.readouterr().err
 
 
+def test_a_pasted_stack_is_named_and_its_top_frame_read(tmp_path, capsys):
+    # #65387 pasted seven frames and nothing else: EngineCore parked in
+    # `SpinCondition.wait (shm_broadcast.py:206)` under `step_with_batch_queue`. A stack holds
+    # no setting, so `show` answered "no configuration lines recognised" plus the short-paste
+    # hint. What the stack does say — where the process waits, and from which call — costs one
+    # line, and it is the sentence #54559 had to get from a human reading the dump.
+    chain = [
+        "    SpinCondition.wait (shm_broadcast.py:206)",
+        "    MessageQueue.acquire_read (shm_broadcast.py:794)",
+        "    MessageQueue.dequeue (shm_broadcast.py:889)",
+        "    MultiprocExecutor.collective_rpc.<locals>.get_response (multiproc_executor.py:433)",
+        "    FutureWrapper.result (multiprocess_wrappers.py:98)",
+        "    MultiprocExecutor.take_draft_token_ids (multiproc_executor.py:371)",
+        "    EngineCore.step_with_batch_queue (core.py:736)",
+    ]
+    log = _write_log(tmp_path, chain, name="stack.log")
+    assert servediff.main(["show", str(log)]) == 2
+    err = capsys.readouterr().err
+    assert "no vLLM or SGLang configuration lines recognised" in err
+    assert "7 frames in 1 chain" in err
+    assert "`SpinCondition.wait (shm_broadcast.py:206)`" in err
+    assert "reached from `EngineCore.step_with_batch_queue (core.py:736)`" in err
+    assert "only 7 line(s)" not in err
+    # Three threads under py-spy headers, two of them parked in the same call: the count of
+    # chains is what turns "a stack" into "the workers are all in the broadcast read".
+    threads = ["Thread 260 (active): \"MainThread\""] + chain[:3] + [
+        "Thread 356 (active): \"EngineCore\"", chain[0], chain[1], "    EngineCore.step (core.py:42)",
+        "Thread 408 (active): \"MainThread\"",
+        "    cuLaunchKernel (libcuda.so:0)", "    torch._C._launch (core.py:9)",
+    ]
+    log = _write_log(tmp_path, threads, name="three.log")
+    assert servediff.main(["show", str(log)]) == 2
+    err = capsys.readouterr().err
+    assert "8 frames in 3 chains" in err
+    assert "2 of them stopping in the same call from 3 threads" in err
+    assert "`SpinCondition.wait (shm_broadcast.py:206)`" in err
+
+
 WAIT = ("No available shared memory broadcast block found in 60 seconds."
         " This typically happens when some processes are hanging or doing some"
         " time-consuming work (e.g. compilation, weight/kv cache quantization).")

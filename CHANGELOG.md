@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.4.121
+
+The other thing people paste when a server hangs is a stack. `py-spy dump` gives
+`Thread 12 (active): "MainThread"` with frames under it, and #65387 pasted the frames alone —
+seven lines, EngineCore parked in `SpinCondition.wait (shm_broadcast.py:206)` under
+`MultiprocExecutor.take_draft_token_ids`:
+
+```text
+$ servediff show 65387.log
+65387.log: no vLLM or SGLang configuration lines recognised
+hint: only 7 line(s) here; a startup log carries a few hundred lines, including the resolved
+configuration after `Initializing a V1 LLM engine`.
+```
+
+A stack holds no setting, so there is still nothing to diff — but it does say where a process
+is parked, and that is one number:
+
+```text
+$ servediff show 65387.log
+65387.log: no vLLM or SGLang configuration lines recognised
+note: this paste is stack frames, not a startup log — 7 frames in 1 chain; the top frame is
+`SpinCondition.wait (shm_broadcast.py:206)` reached from `EngineCore.step_with_batch_queue (core.py:736)`.
+A stack says where a process waits; the startup lines say what it started with, and `servediff
+repeats` reads the wait's cadence from the log.
+```
+
+When the paste holds one chain per thread, the reply counts them, because that count is the
+diagnosis: `8 frames in 3 chains, 2 of them stopping in the same call from 3 threads` — the
+sentence #54559 had to be told by a human reading the same dump.
+
+The shape was found by measuring, not guessing: of 45 log-shaped code blocks in the 72 open
+issues that mention `shared memory broadcast block`, 19 parsed to nothing, and stacks plus
+traceback tails were most of them. Both readers key off the same hook — `show` still exits 2,
+because a stack is not a log to compare; it just no longer calls one an empty file.
+
+292 tests, 203 line rules, 75 logs.
+
 ## 0.4.120
 
 The periodic engine line is the one people paste when the server is up and the numbers are
