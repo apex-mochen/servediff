@@ -2083,6 +2083,12 @@ def test_the_two_oom_wordings_compare_on_the_same_four_numbers(capsys):
     assert "torch.oom_holder_gib" in out and "only_baseline" in out
     # The side with no engine line is named as a file, not printed as `None`.
     assert "comparing vllm with an unnamed file" in out
+    # The pasteable report says the same thing, and only shows what both sides printed.
+    assert servediff.main(["diff", str(holder), str(segments), "--markdown", "--skip-absent"]) == 1
+    report = capsys.readouterr().out
+    assert "> ℹ️ comparing vllm with an unnamed file; only shared facts line up" in report
+    assert "18 difference(s) hidden by --skip-absent" in report
+    assert "`torch.oom_holder_gib`" not in report
 
 
 def test_the_tp8_report_log_leaves_nothing_unread_because_these_facts_are_read():    # Every line below is a shape the audit named as "no rule reads them" on a real

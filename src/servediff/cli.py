@@ -1976,13 +1976,15 @@ def _render_markdown(*, path_a: str, path_b: str, engine_a, engine_b,
     eng = f" (`{engine_a}` vs `{engine_b}`)" if engine_a and engine_b and engine_a != engine_b else ""
     lines.append(f"Comparing `{path_a}` vs `{path_b}`{eng}.")
     lines.append("")
-    for w in warnings:
-        lines.append(f"> ⚠️ {w}")
-    if warnings:
-        lines.append("")
-    for n in notes:
-        lines.append(f"> ℹ️ {n}")
-    if notes:
+    quotes: list[str] = []
+    if engine_a != engine_b:
+        quotes.append(f"ℹ️ comparing {_engine_label(engine_a)} with "
+                      f"{_engine_label(engine_b)}; only shared facts line up")
+    quotes += [f"⚠️ {w}" for w in warnings]
+    quotes += [f"ℹ️ {n}" for n in notes]
+    for q in quotes:
+        lines.append(f"> {q}")
+    if quotes:
         lines.append("")
     lines += ["| Fact | Baseline | Candidate | Status |", "|---|---|---|---|"]
     for r in rows:

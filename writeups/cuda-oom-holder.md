@@ -115,6 +115,27 @@ $ servediff diff run1.log run2.log
 
 Same shortage, different card — a moved `CUDA_VISIBLE_DEVICES`, not a new bug.
 
+The two wordings diff too, because the four numbers are the same four keys whichever sentence
+carried them. `--skip-absent` keeps the report to rows both logs actually printed, and the
+`--markdown` form is what you paste into the issue:
+
+```text
+| Fact | Baseline | Candidate | Status |
+|---|---|---|---|
+| `startup.error` | torch.OutOfMemoryError: … 768.00 MiB. GPU 3 … 600.06 MiB is free. Process 3617065 has 94.41 GiB … | MemoryError: … Tried to allocate 17.49 GiB. | changed |
+| `torch.oom_device` | 3 | 1 | changed -66.7% |
+| `torch.oom_free_mib` | 600.06 | 16240.64 | changed +2606.5% |
+| `torch.oom_requested_mib` | 768.0 | 17909.76 | changed +2232.0% |
+| `torch.oom_total_gib` | 95.0 | 178.35 | changed +87.7% |
+
+> ℹ️ comparing vllm with an unnamed file; only shared facts line up
+```
+
+Eighteen more rows are listed but not compared, because the excerpt never printed the args, the
+engine version or the rank lines; the report says how many it hid rather than letting a
+one-sided row read as a change. `torch.oom_holder_gib` is among them, and that is the point: the
+holder only exists in the wording that names another process.
+
 ## Finding the holder
 
 The older wording gives you the pid (`Process 3617065`); the newer one does not. Either way, ask
