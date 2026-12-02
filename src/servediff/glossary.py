@@ -428,25 +428,30 @@ GLOSSARY: dict[str, Gloss] = {
         "How long startup spent waiting for a free shared-memory broadcast block. Each line "
         "is one interval in which the engine found no block, so a count above zero is a "
         "worker not keeping up rather than a setting that is wrong.",
-        "stalls (a count) and shm.broadcast_wait_s (the intervals added up, in seconds)",
-        "the seconds are the sum of the intervals those lines printed, not the time from "
-        "launch to ready: a run that prints them can still finish, and a run that never "
-        "prints them can still be slow for a reason it does not name",
+        "stalls (a count) and shm.broadcast_wait_s (the seconds those lines printed)",
+        "the seconds are not the time from launch to ready, and they are not the intervals "
+        "added up when the lines come from more than one process: the ranks wait at the same "
+        "time, so four ranks printing 60 s each is one minute of a hung run. A run that "
+        "prints them can still finish, and a run that never prints them can still be slow "
+        "for a reason it does not name",
     ),
     "shm.broadcast_stalls": Gloss(
         "How many times the engine logged that it found no free shared-memory broadcast "
-        "block. One line per interval it waited, so this is minutes of startup spent "
-        "waiting rather than a count of failures.",
+        "block. One line per interval it waited per process, so this is minutes of startup "
+        "spent waiting rather than a count of failures.",
         "count of the lines the engine printed",
-        "one line is one interval, not one worker: six lines can be one worker stalled for "
-        "six minutes, and the count says nothing about which rank stalled",
+        "one line is one interval from one process, not one failure: six lines can be one "
+        "worker stalled for six minutes or six ranks that waited one minute together, and "
+        "the count alone says nothing about which rank stalled",
     ),
     "shm.broadcast_wait_s": Gloss(
-        "The intervals from those lines, added up: the startup time spent waiting for a "
-        "broadcast block that never became free.",
+        "The seconds those lines printed: the longest single process's waits when the lines "
+        "carry process tags naming more than one process, the sum otherwise. It is how long "
+        "a startup spent waiting for a broadcast block that never became free.",
         "seconds",
         "it is a floor, not the whole delay: the first block of waiting happens before the "
-        "first line, and a run that hangs after the last line adds nothing",
+        "first line, and a run that hangs after the last line adds nothing. Without process "
+        "tags it can only be the sum, which overstates a data-parallel group",
     ),
     "startup": Gloss(
         "How startup ended: ready, or failed and at which stage. startup.error is the "
