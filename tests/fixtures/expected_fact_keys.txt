@@ -170,6 +170,7 @@ gpu.total_gib
 gpu.utilization
 gpu.utilization_effective
 gpu.utilization_to_match_kv_cache
+hccl.dispatch_timeout
 jit.monitor_mode
 jit.warmup_s
 kernel.cuda_error
@@ -222,6 +223,7 @@ model_loading.gib
 model_loading.seconds
 model_runner
 moe.config
+moe.deepep_timeout
 nccl.env_overrides
 nccl.version
 parallel.dp

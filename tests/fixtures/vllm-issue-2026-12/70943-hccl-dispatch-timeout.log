@@ -1,0 +1,4 @@
+      W1130 09:04:50.590514   1468 ../torch_npu/csrc/distributed/ProcessGroupHCCL.cpp:982] Process group work ALLGATHER, seq_num 3585936 dispatch timeout. device 3: the current working operator name is aclnnDynamicQuantV2.
+      W1130 09:04:50.590523   1468 ../torch_npu/csrc/distributed/ProcessGroupHCCL.cpp:982] Process group work ALLTOALL_BASE, seq_num 3585937 dispatch timeout. device 3: the current working operator name is aclnnDynamicQuantV2.
+      W1130 09:04:50.590530   1468 ../torch_npu/csrc/distributed/ProcessGroupHCCL.cpp:982] Process group work REDUCE_SCATTER, seq_num 3585938 dispatch timeout. device 3: the current working operator name is aclnnDynamicQuantV2.
+      W1130 09:04:50.590537   1468 ../torch_npu/csrc/distributed/ProcessGroupHCCL.cpp:982] Process group work ALLGATHER, seq_num 3585939 dispatch timeout. device 3: the current working operator name is aclnnDynamicQuantV2.

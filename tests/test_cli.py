@@ -3371,6 +3371,31 @@ def test_a_prompt_prefixed_line_is_a_command_not_a_setting():
     assert not audit.is_noise("INFO 11-22 [engine.py:42] loaded $PROFILE from /root/model")
 
 
+def test_warmup_progress_is_noise_but_the_bucket_set_is_a_fact():
+    # vllm#57423's startup is a wall of "we are warming up" markers: `[AutoTuner]: Tuning
+    # trtllm::fused_moe::gemmN:   N%| …` is a tqdm bar that moves per poll, `[Autotuner]:
+    # Autotuning process ends` only closes a block whose start is noise too, and
+    # `Compile and warming up model for size 16384` / `Warming up DeepSeek V4 sparse MLA
+    # attention for mixed tokens=16` repeat what the compile/kernel facts already carry.
+    # The one thing worth keeping from that block is the bucket set autotune used.
+    from servediff import audit
+
+    for line in (
+        "[AutoTuner]: Tuning trtllm::fused_moe::gemm1:   0%|          | 0/22 "
+        "[00:00<?, ?profiles/s](Worker_TP2_EP2 pid=643)",
+        "(Worker_TP0 pid=10048) 2026-07-19 14:31:36,676 - INFO - autotuner.py:674 - "
+        "flashinfer.jit: [Autotuner]: Autotuning process ends",
+        "(Worker_TP0 pid=14974) INFO 07-08 00:08:03 [gpu_worker.py:752] "
+        "Compile and warming up model for size 16384",
+        "(Worker_TP2 pid=10050) INFO 07-19 14:31:24 [flashinfer_sparse_mla_warmup.py:233] "
+        "Warming up DeepSeek V4 sparse MLA attention for mixed tokens=16.",
+    ):
+        assert audit.is_noise(line), line
+
+    f = facts("vllm-issue-2026-12/57423-flashinfer-autotune-buckets.log")
+    assert f["kernel.flashinfer_autotune"].value == "enabled: 16384 tokens, 22 buckets"
+
+
 def test_a_384_thread_cpu_forum_report_is_read_without_a_ready_line():
     # discuss.vllm.ai thread 2708: 384 threads, 1.5 TB RAM, and the poster sees two threads
     # busy. The paste is a fragment (no ready line), which is the normal shape of a forum

@@ -929,9 +929,14 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   corpus and 14 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
   measures which.
+- An Ascend hang is not four warnings but one sequence: four collectives giving up within 23
+  microseconds on device 3, all of them inside `aclnnDynamicQuantV2` —
+  [writeups/the-operator-name-is-the-diagnosis.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-operator-name-is-the-diagnosis.md)
+  reads vllm#70943 that way, and the same shape on the NVIDIA side (DeepEP's per-stream watchdog
+  in vllm#46509).
 - What `audit` says about the logs strangers actually paste — 70 blocks pulled out of 72 vLLM
-  issues, 1 077 lines worth a look at 0.4.122 and 753 after the three fixes that measurement
-  turned up, including the container timestamp that hid 286 stack frames —
+  issues, 1 077 lines worth a look at 0.4.122 and 402 by 0.4.127, including the container
+  timestamp that hid 286 stack frames and the operator field that hid four collectives —
   [writeups/seventy-real-pastes.md](https://github.com/apex-mochen/servediff/blob/main/writeups/seventy-real-pastes.md)
 - The most common reason two startup logs disagree is that one of them ends: a diff of a
   hung run against a healthy one listed seven rows that were one file ending, `startup:

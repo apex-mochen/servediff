@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.4.127
+
+The paste survey's next 122 lines: five new facts and four blocks of warmup progress that had
+been masquerading as findings. Worth-a-look on the same 70 pastes goes **524 → 402**, shapes
+228 → 214.
+
+```text
+ 28  Process group work ALLGATHER, seq_num 3585936 dispatch timeout. device 3:
+     the current working operator name is aclnnDynamicQuantV2
+ 24  DeepEP timeout check failed: rank = 7, thread = 0, value = 1024)
+ 14  [AutoTuner]: Tuning trtllm::fused_moe::gemmN:   N%|          | N/N [N:N<?, ?profiles/s]
+ 14  [Autotuner]: Autotuning process ends
+ 12  Failed to check the "should dump" flag on TCPStore … with error: Connection reset by peer
+  8  Compile and warming up model for size 16384
+  8  Warming up DeepSeek V4 sparse MLA attention for mixed tokens=16
+  6  Running FlashInfer autotune with 16384 tokens and token buckets (1, 2, 4, … 16384)
+  2  Failed: Cuda error /workspace/csrc/custom_all_reduce.cuh:455 'invalid argument'
+```
+
+What is now a fact:
+
+- `hccl.dispatch_timeout` — the Ascend collective that timed out **and the operator the device
+  was actually inside** (`ALLGATHER seq_num 3585936 on device 3 (inside aclnnDynamicQuantV2)`). Four
+  different collectives timing out inside one quant kernel is the diagnosis, and it used to be
+  split across four unreadable lines (vllm#70943).
+- `moe.deepep_timeout` — DeepEP's watchdog per rank per stream, with the counter the wait parked
+  on (vllm#46509).
+- `kernel.cuda_error` now also reads `Failed: Cuda error <src>:<line> '<status>'`, keeping the
+  basename of the kernel source so two checkouts still compare (vllm#49101's custom all-reduce
+  died on `invalid argument`).
+- `dist.store_error` now also reads NCCL's `Failed to check the "should dump" flag on TCPStore …
+  with error: …` — the same store, one layer up, printed by the heartbeat instead of `[c10d]`.
+- `kernel.flashinfer_autotune` now reads `Running FlashInfer autotune with N tokens and token
+  buckets (…)` as `enabled: N tokens, K buckets`, so the tuned set is diffable against a run
+  where it was skipped (vllm#57423).
+
+What is now noise (progress, not a setting): `[AutoTuner]: Tuning … N%|` (a tqdm bar that moves
+per poll), `[Autotuner]: Autotuning process ends`, `Compile and warming up model for size N`,
+`Warming up DeepSeek V4 sparse MLA attention for mixed tokens=N`.
+
+Four fixtures, all verbatim from the issues above, each with a `PROVENANCE-*.md` saying what the
+lines cannot answer.
+
 ## 0.4.126
 
 The next 99 lines off the paste survey, and the first tranche that is mostly *facts* rather

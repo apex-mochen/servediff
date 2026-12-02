@@ -904,6 +904,37 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # died"), the socket numbers are not.
     (re.compile(r"\[c10d\] (recvValue|sendBytes) failed on SocketImpl\(fd=\d+, addr=[^)]*\): (.+)$"),
      lambda m: [("dist.store_error", f"{m[1]}: {m[2].strip()}")]),
+    # The same store, one layer up: NCCL's heartbeat monitor asking the store a question after
+    # the answerer has gone, once per rank per retry ("Failed to check the "should dump" flag
+    # on TCPStore, (maybe TCPStore server has shut down too early), with error: Connection
+    # reset by peer"). Same fact as `dist.store_error`, same reason, different prober.
+    (re.compile(r'Failed to check the "should dump" flag on TCPStore.*with error: (.+)$'),
+     lambda m: [("dist.store_error", f"should-dump flag: {m[1].strip()}")]),
+    # A custom all-reduce call that returned an error instead of reducing, printed with the
+    # kernel's own source path and the CUDA status it got. Which kernel failed and with what
+    # is the whole message; the path is kept as its basename so two builds' checkouts still
+    # compare (vllm#49101's engine died on `invalid argument` here).
+    (re.compile(r"Failed: Cuda error (\S+):(\d+) '([^']+)'"),
+     lambda m: [("kernel.cuda_error",
+                 f"{m[3].strip()} ({os.path.basename(m[1])}:{m[2]})")]),
+    # DeepEP's own watchdog: one line per rank and per stream when a dispatch/combine has been
+    # waiting past the timeout, with the counter it was stuck on (vllm#46509, a wide-EP
+    # prefill pod that never got its first token out).
+    (re.compile(r"DeepEP timeout check failed: rank = (\d+), thread = (\d+), value = (\d+)\)"),
+     lambda m: [("moe.deepep_timeout", f"rank {m[1]} thread {m[2]} (value {m[3]})")]),
+    # The Ascend counterpart: HCCL naming the collective that timed out, its sequence number,
+    # the device, and the operator the device was actually inside — the last of those is what
+    # says `aclnnDynamicQuantV2` hung, not the all-gather itself (vllm#70943 on 910B).
+    (re.compile(r"ProcessGroupHCCL\.cpp:\d+\] Process group work (\w+), seq_num (\d+) dispatch"
+                r" timeout\. device (\d+): the current working operator name is (\w+)"),
+     lambda m: [("hccl.dispatch_timeout",
+                 f"{m[1]} seq_num {m[2]} on device {m[3]} (inside {m[4]})")]),
+    # FlashInfer's autotune actually running, and over which token buckets: the set is what
+    # decides how long warmup takes and whether a request size has a tuned kernel at all.
+    # `Skipping FlashInfer autotune …` already reads the disabled case into this key.
+    (re.compile(r"Running FlashInfer autotune with (\d+) tokens and token buckets \(([^)]*)\)"),
+     lambda m: [("kernel.flashinfer_autotune",
+                 f"enabled: {m[1]} tokens, {len(m[2].split(','))} buckets")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

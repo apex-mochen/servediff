@@ -1,0 +1,2 @@
+(Worker_TP0_EP0 pid=641) INFO 09-17 18:12:38 [kernel_warmup.py:356] Running FlashInfer autotune with 16384 tokens and token buckets (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 768, 1024, 1280, 1536, 1792, 2048, 2560, 3072, 3584, 4096, 8192, 16384).
+(Worker_TP6_EP6 pid=647) INFO 09-17 18:12:38 [kernel_warmup.py:356] Running FlashInfer autotune with 16384 tokens and token buckets (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 768, 1024, 1280, 1536, 1792, 2048, 2560, 3072, 3584, 4096, 8192, 16384).

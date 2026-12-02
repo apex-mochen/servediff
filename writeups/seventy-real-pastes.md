@@ -100,16 +100,17 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 
 ## Where it landed
 
-| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 |
-|---|---|---|---|---|
-| lines worth a look | 1 077 | 1 053 | 753 | **623** |
-| distinct shapes | 351 | — | 284 | **252** |
-| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 |
+| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 | 0.4.126 | 0.4.127 |
+|---|---|---|---|---|---|---|
+| lines worth a look | 1 077 | 1 053 | 753 | 623 | 524 | **402** |
+| distinct shapes | 351 | — | 284 | 252 | 228 | **214** |
+| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 | 2 867 | 2 911 |
 
-The remaining 623 are what the sample really contains. A keyword sweep over them — not a claim
-about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and the
-rest in neither bucket. That number is the useful one: it is the size of the queue, measured on
-the logs people actually paste, instead of guessed.
+The 524 left after 0.4.126 were what the sample really contains. A keyword sweep over the 623
+this tranche started from — not a claim about correctness, just a first sort — put 270 in
+failure lines, 93 in progress bars and the rest in neither bucket. That number is the useful
+one: it is the size of the queue, measured on the logs people actually paste, instead of
+guessed.
 
 0.4.125 took the next 130 off it, both classes the sweep named: 104 were a crash dump's native
 `frame #N:` backtrace (vllm#49101 — the facts live in the error line above the stack), and 26
@@ -117,6 +118,24 @@ were settings vLLM prints when KV leaves the card or a wheel disables a kernel p
 (vllm#46933, #55114, #45447): `transfer.connector OffloadingConnector`,
 `transfer.offloading_spec CPUOffloadingSpec`, `transfer.use_mla True`,
 `kernel.triton_disabled no CPU backend in this build`.
+
+0.4.126 was the first tranche where most of the lines turned out to *say* something, so they
+became facts rather than noise: `kernel.tilelang_jit` (the fused kernels TileLang compiled at
+startup, vllm#48809), and the load side of `compile.cached_range` (vllm#44985). Two more were
+faults hiding behind scaffolding: `kernel.cuda_error an illegal memory access was encountered`
+(vllm#51297, where vLLM's four-line advice block was arriving as four findings per crash) and
+`dist.store_error recvValue: Connection reset by peer` (vllm#49101, where torch's C++
+`Exception raised from …` header introduced a stack nobody needs to read).
+
+0.4.127 took 122 more off it, again mostly by finding that a block of lines was one fact:
+`hccl.dispatch_timeout` (four Ascend collectives that gave up 23 µs apart on one device, all
+inside `aclnnDynamicQuantV2` — vllm#70943), `moe.deepep_timeout` (DeepEP's per-rank per-stream
+watchdog, vllm#46509), the custom-all-reduce spelling of `kernel.cuda_error`
+(`Failed: Cuda error …cuh:455 'invalid argument'`, vllm#49101), NCCL's store probe folded into
+`dist.store_error`, and FlashInfer's bucket set into `kernel.flashinfer_autotune`
+(vllm#57423). Four blocks of warmup progress became noise: `[AutoTuner]: Tuning … N%|`,
+`Autotuning process ends`, `Compile and warming up model for size N`, `Warming up DeepSeek V4
+sparse MLA attention for mixed tokens=N`.
 
 Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is `audit.unread_samples()` then `audit.split()` — note that `unread()` alone returns

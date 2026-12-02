@@ -335,6 +335,23 @@ GLOSSARY: dict[str, Gloss] = {
         "the socket numbers in the line change every run and are dropped; 'Connection reset by "
         "peer' here is a symptom of another rank exiting, not the cause",
     ),
+    "hccl.dispatch_timeout": Gloss(
+        "An Ascend collective HCCL gave up on: 'Process group work ALLGATHER, seq_num 3585936 "
+        "dispatch timeout. device 3: the current working operator name is aclnnDynamicQuantV2' "
+        "-- the collective that timed out plus the operator the device was actually inside.",
+        "a collective and the operator it was stuck in",
+        "the operator is the useful half: an all-gather timing out while the device sits in a "
+        "quant kernel means the collective never launched, not that the link is slow; seq_num "
+        "counts from process start, so it orders events but is not a time",
+    ),
+    "moe.deepep_timeout": Gloss(
+        "DeepEP's watchdog firing on one rank and one stream: 'DeepEP timeout check failed: rank "
+        "= 7, thread = 0, value = 1024)' -- printed once per waiting rank, so a stalled dispatch "
+        "appears as a fan of these.",
+        "ranks and streams",
+        "which ranks are waiting matters more than how many lines there are: every rank waits "
+        "when the peer never arrived, a subset waits when the others are already ahead",
+    ),
     "compile.cached_range": Gloss(
         "The compile range torch.compile kept from, or read back out of, its own cache: "
         "'Cache the graph of compile range (0, 7) for later use' when it wrote one, "
@@ -645,6 +662,7 @@ KNOWN_KEYS = frozenset((
     "engine.version",
     "env.cuda_driver",
     "env.hip",
+    "hccl.dispatch_timeout",
     "env.lib.flashinfer_cubin",
     "env.lib.flashinfer_jit_cache",
     "env.lib.interegular",
@@ -787,6 +805,7 @@ KNOWN_KEYS = frozenset((
     "model_loading.seconds",
     "model_runner",
     "moe.config",
+    "moe.deepep_timeout",
     "nccl.env_overrides",
     "nccl.version",
     "parallel.dp",

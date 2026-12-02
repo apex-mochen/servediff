@@ -147,6 +147,18 @@ NOISE = (
     # Framework diagnostics that name their own source file before saying anything.
     re.compile(r"^\S+\.py:\d+: (User)?Warning:"),
     re.compile(r"\[Autotuner\]: Autotuning process starts"),
+    # Warmup progress: these four lines are per-worker markers printed while the same work
+    # the compile/kernel facts already describe is being done. `Autotuning process ends`
+    # closes a block whose start is above; `Tuning … 43%|` is a tqdm bar (it moves per poll,
+    # so two reads of the same server differ by construction); `Compile and warming up model
+    # for size 16384` repeats the range `compile.cached_range`/`compile.shape` carry; and
+    # `Warming up DeepSeek V4 sparse MLA attention for mixed tokens=16` is the same. The
+    # token-bucket set autotune actually used stays a fact, read by
+    # `kernel.flashinfer_autotune` from `Running FlashInfer autotune with …`.
+    re.compile(r"\[Autotuner\]: Autotuning process ends"),
+    re.compile(r"\[AutoTuner\]: Tuning \S+:\s+\d+%\|"),
+    re.compile(r"\[gpu_worker\.py:\d+\] Compile and warming up model for size \d+"),
+    re.compile(r"\[flashinfer_sparse_mla_warmup\.py:\d+\] Warming up DeepSeek"),
     # A wrapper script's own output, not the server's: the benchmark that launched vLLM
     # prints which config it is running. Auditing those lines finds no rule that could
     # ever read them, because they are not vLLM log lines.
