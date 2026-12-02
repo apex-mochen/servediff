@@ -92,6 +92,12 @@ _STAGING_ALLOC = re.compile(r"StagingBuffer allocated: ([\d.]+) MB on cuda:(\d+)
 # One line says the engine waited another interval for a free shared-memory broadcast
 # block; the useful number is how many intervals and how long that added up to.
 _SHM_STALL = re.compile(r"No available shared memory broadcast block found in (\d+) seconds")
+# torch formats its OOM as two lines: the request, then the card and what is left on it.
+# Older builds put the same sentence on one line, which the rule below already reads.
+_OOM_REQUEST = re.compile(r"(?:torch\.)?(?:OutOfMemoryError|MemoryError): CUDA out of memory\. "
+                          r"Tried to allocate ([\d.]+) (MiB|GiB)\.")
+_OOM_CARD = re.compile(r"GPU (\d+) has a total capacity of ([\d.]+) GiB of which "
+                       r"([\d.]+) (MiB|GiB) is free")
 # The death lines that name a worker dying without naming why: their text points at a stack
 # that the same file may or may not carry further down.
 _GENERIC_WORKER_ERROR = {
@@ -821,6 +827,14 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # that follows it is a symptom of a member that is gone rather than a block that never came.
     (re.compile(r"\) ERROR .*\[multiproc_executor\.py:\d+\] WorkerProc hit an exception"),
      lambda m: [("startup.error", "WorkerProc hit an exception (see worker stack)")]),
+    # The second half of torch's two-line OOM: the card it could not fit on. A file can carry
+    # this line without the request above it, and even then the numbers answer "how full was
+    # the card", which is what a report asks when lowering --gpu-memory-utilization does not
+    # stop the OOM (vLLM #60471). Same keys as the one-line wording, so the two stay comparable.
+    (re.compile(r"GPU (\d+) has a total capacity of ([\d.]+) GiB of which ([\d.]+) (MiB|GiB) is free"),
+     lambda m: [("torch.oom_device", int(m[1])),
+                ("torch.oom_free_mib", round(float(m[3]) * (1024 if m[4] == "GiB" else 1), 2)),
+                ("torch.oom_total_gib", float(m[2]))]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.
@@ -1162,6 +1176,28 @@ def parse(text: str) -> dict:
         if kept and len(kept) < len(error.values):
             error.values = [v for v, _ in kept]
             error.evidence = [e for _, e in kept]
+
+    # A worker OOM newer than the one-line wording: the exception ends at the request, and
+    # the card it could not fit on is the next line. Reading only the request loses the
+    # difference between "the card is full" and "the pool cannot hand out a fragment this
+    # size", which is the whole question asked by a report that lowers
+    # --gpu-memory-utilization and still dies (vLLM #60471).
+    lines = text.splitlines()
+    for idx, raw in enumerate(lines):
+        line = _normalize(raw)
+        request = _OOM_REQUEST.search(line)
+        if request is None or _OOM_CARD.search(line):
+            continue
+        below = _normalize(lines[idx + 1]) if idx + 1 < len(lines) else ""
+        card = _OOM_CARD.search(below)
+        if card is None:
+            continue
+        put("torch.oom_device", int(card[1]), idx + 2, below)
+        put("torch.oom_requested_mib",
+            round(float(request[1]) * (1024 if request[2] == "GiB" else 1), 2), idx + 1, line)
+        put("torch.oom_free_mib",
+            round(float(card[3]) * (1024 if card[4] == "GiB" else 1), 2), idx + 2, below)
+        put("torch.oom_total_gib", float(card[2]), idx + 2, below)
 
     staging = []
     stalls: list[tuple[int, int, str]] = []

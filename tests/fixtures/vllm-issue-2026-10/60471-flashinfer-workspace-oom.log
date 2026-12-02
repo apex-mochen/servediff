@@ -1,0 +1,2 @@
+MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB.
+GPU 1 has a total capacity of 178.35 GiB of which 15.86 GiB is free.

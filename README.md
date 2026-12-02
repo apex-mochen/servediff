@@ -105,7 +105,7 @@ in the paste. The write-up shows the reading, with line numbers.
 Install from PyPI. A different, unrelated tool also uses the name `servediff` in a
 third-party Homebrew tap; the `pip install servediff` package is this one.
 
-The measurement this project is built on — seventy-one startup logs pasted into public bug
+The measurement this project is built on — seventy-two startup logs pasted into public bug
 reports, nothing the parser cannot read — is one command in a checkout, and it answers for
 every log with one line each:
 
@@ -925,7 +925,7 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   [writeups/empty-corpus-passes-the-gate.md](https://github.com/apex-mochen/servediff/blob/main/writeups/empty-corpus-passes-the-gate.md)
   shows the green result that measured nothing, and the CI step it broke first.
 - A rule that never fires looks exactly like a rule that works: both answer "no fact"
-  on every log you have. Of the 202 rules in the table, 186 fire somewhere in the 71-log
+  on every log you have. Of the 203 rules in the table, 187 fire somewhere in the 72-log
   corpus and 16 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
   names them, and `tools/rule_coverage.py` prints the zero-hit positions.
@@ -986,15 +986,15 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
 
 - `python -m pytest -q` — the whole suite, over the rule table and every command's output.
 - `python tools/invariants.py --repo .` — eleven questions asked of the same log corpus from
-  different angles (`--sample 10` for a quick loop; the whole 71-log corpus takes a few
+  different angles (`--sample 10` for a quick loop; the whole 72-log corpus takes a few
   minutes): self-diff empty, diff symmetric, text/json/markdown agree, repeats counts the
   file, diff json adds up, series is the union of diffs, stdin and path agree, gz and plain
   agree, gz facts and plain facts agree, rotations are logs, diff on gz agrees with plain.
   The "two ways to say the same thing" checks are the shape that shipped in 0.4.107 and
   0.4.108, rotations is 0.4.109's, and each fails on the code from before its fix.
 - `python tools/rule_coverage.py --repo .` — walks every log in the corpus through the same
-  matching path `parse()` uses and counts, per rule position, how many lines matched. **186
-  of 202 rules fire somewhere in the corpus; the other 16 are named** — rules written for
+  matching path `parse()` uses and counts, per rule position, how many lines matched. **187
+  of 203 rules fire somewhere in the corpus; the other 16 are named** — rules written for
   error messages no paste here contains (CUDA OOM, a `.so` that would not import, a worker
   that died). `tests/test_rule_coverage.py` holds one synthetic line per unreached rule and
   fails if a new rule has neither a corpus hit nor such a line, so a rule cannot be added
@@ -1007,4 +1007,6 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
 ## License
 
 Apache-2.0.
+
+
 

@@ -2047,6 +2047,25 @@ def test_a_worker_oom_keeps_the_numbers_and_drops_the_death_marker():
     f = servediff.parse(marker_only)["facts"]
     assert f["startup.error"].value == "WorkerProc hit an exception (see worker stack)"
     assert f["startup"].value == "failed"
+    # Newer torch splits the message: the request, then the card and the bytes left on it. A
+    # rule bound to one physical line reads the first and loses the second, which on vLLM #60471
+    # is the number that says the card had room and the pool did not (vLLM #60471).
+    two_line = (
+        "MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB.\n"
+        "GPU 1 has a total capacity of 178.35 GiB of which 15.86 GiB is free.\n"
+    )
+    f = servediff.parse(two_line)["facts"]
+    assert f["torch.oom_device"].value == 1
+    assert f["torch.oom_requested_mib"].value == 17909.76
+    assert f["torch.oom_free_mib"].value == 16240.64
+    assert f["torch.oom_total_gib"].value == 178.35
+    assert f["torch.oom_requested_mib"].evidence[0][0] == 1
+    # The card line alone still yields three of the four: a file can lose the request line.
+    card_only = "GPU 1 has a total capacity of 178.35 GiB of which 15.86 GiB is free.\n"
+    f = servediff.parse(card_only)["facts"]
+    assert f["torch.oom_device"].value == 1
+    assert f["torch.oom_free_mib"].value == 16240.64
+    assert "torch.oom_requested_mib" not in f
 
 
 def test_the_tp8_report_log_leaves_nothing_unread_because_these_facts_are_read():    # Every line below is a shape the audit named as "no rule reads them" on a real
