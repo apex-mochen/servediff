@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.4.120
+
+The periodic engine line is the one people paste when the server is up and the numbers are
+wrong: throughput, `Running`, `Waiting`, KV cache usage. It holds no setting, so `show` had
+nothing to compare and answered with the sentence it uses for an empty file:
+
+```text
+$ servediff show 57429.log
+57429.log: no vLLM or SGLang configuration lines recognised
+hint: only 2 line(s) here; a startup log carries a few hundred lines, including the resolved
+configuration after `Initializing a V1 LLM engine`.
+```
+
+To someone who just pasted ten lines of numbers, "only 2 lines here" reads as a reader that
+cannot read. Two open issues are exactly this paste — #57429 (56 requests running, generation
+1095.8 → 0.0 tokens/s inside the MoE step) and #67598 (a CPU serve at 2.4 tokens/s) — so the
+answer now says what the log does hold, in one line on stderr, and names the section that is
+missing:
+
+```text
+$ servediff show 57429.log
+57429.log: no vLLM or SGLang configuration lines recognised
+note: this paste is the engine's periodic stats, not startup — 2 samples, 10 s apart;
+generation 1095.8 → 0.0 tokens/s, Running 56 → 56, KV cache 21.9%. servediff compares the
+lines a server prints while starting; add the `Initializing a V1 LLM engine` section to the paste.
+```
+
+The sentence is arithmetic on the lines that are there: the span comes from the clock in the
+first and last sample, the arrows from their throughput and `Running`, and the KV figure from
+the last one. A single sample is not a series, so it gets the old hint; a paste with a traceback
+still gets the traceback hint first.
+
+Measured on the corpus of real pastes this was found in: 72 open vLLM issues that mention
+`shared memory broadcast block`, 45 log-shaped code blocks out of them, 19 parsed to nothing —
+py-spy stacks, traceback tails, and these stats-only series. Of the 25 blocks that carry two or
+more fact-bearing lines, 5 parse to nothing and 2 of those are this shape.
+
+291 tests, 203 line rules, 75 logs. The reader did not gain a fact key: a stat that changes
+every ten seconds is not a configuration value, and `diff` is for values a server resolves once.
+
 ## 0.4.119
 
 0.4.118 made four ranks' watchdogs count as one minute by reading the process tag in front of
@@ -63,6 +103,44 @@ this tree over the corpus and diffs fact values. First run: 0 lost, 2 changed
 (`startup.error`, `shm.broadcast_wait_s` 240 → 60), 43 added, 1 unreadable.
 
 285 tests, 203 line rules, 74 logs / 6809 lines, 189 rules fired / 14 never matched.
+
+## 0.4.118
+
+vLLM 1P1D logs prefix every line with the process that wrote it, and the parser matched from the
+start of the line, so a prefixed log lost facts in silence:
+
+```text
+$ servediff show prefixed.log
+shm.broadcast_stalls             4                                                            line 1
+shm.broadcast_wait_s             240                                                          line 1
+```
+
+Nothing errored; the row was wrong. Prefixes are stripped before matching now, and the raw line
+stays as evidence, so the same four lines read as one wait instead of four:
+
+```text
+$ servediff show prefixed.log
+shm.broadcast_stalls             4                                                            line 1
+shm.broadcast_wait_s             60                                                           line 1
+note: the 4 interval(s) come from 4 processes, each printing every interval it waited: they
+waited at the same time, so the run was stuck for about 60 s, not 240 s
+```
+
+The size of it, measured rather than assumed: all 74 corpus logs were prefixed with the same
+`(APIServer pid=263)` tag and read by 0.4.117 and by this build. 0.4.117 lost facts on 38 of
+them, parsed 20 into nothing, and dropped 712 keys; this build dropped none.
+`shm.broadcast_wait_s` now takes the longest single process instead of the sum.
+
+A gate keeps values from drifting quietly: `tools/value_drift.py` runs the published binary and
+this tree over the corpus and diffs fact values. First run: 0 lost, 2 changed
+(`startup.error`, `shm.broadcast_wait_s` 240 → 60), 43 added, 1 unreadable.
+
+285 tests, 203 line rules, 74 logs / 6809 lines, 189 rules fired / 14 never matched.
+
+*(This section was published as the release notes and then lost when the next release's section
+replaced it; restored here. Re-run on 2026-12-03 with `tools/prefix_audit.py` over the corpus as
+it stands at 75 fixtures: 38 files lose facts, 18 parse to nothing, 746 keys lost — the file
+count did not move, the empty count did when the corpus grew.)*
 
 ## 0.4.117
 

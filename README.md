@@ -981,6 +981,11 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   shows why four ranks printing one 60 s watchdog is a one-minute hang and not four, the
   712 facts that used to vanish from 38 of 75 files when the tag sat where the anchored rules
   expect a column, and why a tag without a pid still has to count as one process.
+- When the paste is only the periodic engine line — `Engine 000: Avg prompt throughput:
+  851.4 tokens/s, Avg generation throughput: 1095.8 tokens/s, Running: 56 reqs, Waiting: 6
+  reqs, GPU KV cache usage: 21.9%` — there is no setting to compare, so `show` names the series
+  instead of calling the paste empty (`2 samples, 10 s apart; generation 1095.8 → 0.0 tokens/s,
+  Running 56 → 56, KV cache 21.9%`) and asks for the `Initializing a V1 LLM engine` section.
 - When the log says `Async scheduling will be disabled because it is not supported with the
   ray distributed executor backend`,
   [writeups/ray-async-scheduling.md](https://github.com/apex-mochen/servediff/blob/main/writeups/ray-async-scheduling.md)

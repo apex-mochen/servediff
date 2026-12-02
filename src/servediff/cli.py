@@ -2375,6 +2375,47 @@ def _servediff_json_kind(text: str) -> str | None:
     return None
 
 
+def _stats_hint(text: str) -> str:
+    """Say what a stats-only paste does contain, when it contains no configuration.
+
+    The periodic engine line is the one people paste when the server is up and the
+    numbers are wrong: throughput, `Running`, `Waiting`, KV cache usage. It carries no
+    setting, so `show` has nothing to compare and used to answer "no configuration lines
+    recognised" — which reads as a broken reader to someone who just pasted ten lines of
+    numbers. Reading the series back costs one sentence and names the line that is missing.
+
+    Two real issues paste nothing else: #57429 (56 requests running, generation 1095.8 →
+    0.0 tokens/s inside the MoE step) and #67598 (a CPU serve at 2.4 tokens/s).
+    """
+    stats = re.compile(
+        r"Avg prompt throughput: ([\d.]+) tokens/s, "
+        r"Avg generation throughput: ([\d.]+) tokens/s, "
+        r"Running: (\d+) reqs, Waiting: (\d+) reqs"
+        r"(?:, (?:(?:GPU|CPU) KV cache usage: ([\d.]+)%)?)?")
+    clock = re.compile(r"\b(\d\d):(\d\d):(\d\d)\b")
+    hits = []
+    for line in text.splitlines():
+        m = stats.search(_normalize(line))
+        if m is None:
+            continue
+        t = clock.search(line)
+        hits.append((m, (int(t[1]) * 3600 + int(t[2]) * 60 + int(t[3])) if t else None))
+    if len(hits) < 2:
+        return ""
+    first, last = hits[0][0], hits[-1][0]
+    gap = None
+    if hits[0][1] is not None and hits[-1][1] is not None:
+        gap = hits[-1][1] - hits[0][1]
+    kv = f", KV cache {last[5]}%" if last[5] is not None else ""
+    head = (f"note: this paste is the engine's periodic stats, not startup — "
+            f"{len(hits)} samples")
+    if gap and gap > 0:
+        head += f", {gap} s apart"
+    return (f"{head}; generation {first[2]} → {last[2]} tokens/s, "
+            f"Running {first[3]} → {last[3]}{kv}. servediff compares the lines a server prints "
+            "while starting; add the `Initializing a V1 LLM engine` section to the paste.")
+
+
 def _no_facts_hint(text: str) -> str:
     """Why a paste produced nothing, said in terms of what the tool reads.
 
@@ -2392,6 +2433,9 @@ def _no_facts_hint(text: str) -> str:
         if len(lines) <= 40:
             head += f" This paste is {len(lines)} line(s) of stack, so there is nothing to compare."
         return head
+    stats = _stats_hint(text)
+    if stats:
+        return stats
     if len(lines) <= 6:
         return (f"hint: only {len(lines)} line(s) here; a startup log carries a few hundred "
                 "lines, including the resolved configuration after "

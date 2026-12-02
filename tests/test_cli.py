@@ -2807,6 +2807,37 @@ def test_one_log_without_against_is_an_input_error(tmp_path, capsys):
     assert "Traceback" not in err
 
 
+def test_a_stats_only_paste_says_what_it_holds_instead_of_nothing(tmp_path, capsys):
+    # #57429 pasted two engine samples and nothing else: 56 requests running, generation
+    # 1095.8 → 0.0 tokens/s ten seconds later, KV cache flat. The log holds no setting, so
+    # `show` answered "no configuration lines recognised" — to someone who had just pasted
+    # ten lines of numbers that reads as a broken reader. The reply now names the series and
+    # the section that is missing, in one line on stderr.
+    lines = [
+        "INFO 09-15 22:57:25 [loggers.py:310] Engine 000: Avg prompt throughput: 851.4"
+        " tokens/s, Avg generation throughput: 1095.8 tokens/s, Running: 56 reqs,"
+        " Waiting: 6 reqs, GPU KV cache usage: 21.9%",
+        "INFO 09-15 22:57:35 [loggers.py:310] Engine 000: Avg prompt throughput: 0.0"
+        " tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 56 reqs,"
+        " Waiting: 6 reqs, GPU KV cache usage: 21.9%",
+    ]
+    log = _write_log(tmp_path, lines, name="stats.log")
+    assert servediff.main(["show", str(log)]) == 2
+    err = capsys.readouterr().err
+    assert "no vLLM or SGLang configuration lines recognised" in err
+    assert "2 samples, 10 s apart" in err
+    assert "generation 1095.8 → 0.0 tokens/s" in err
+    assert "Running 56 → 56" in err
+    assert "KV cache 21.9%" in err
+    assert "Initializing a V1 LLM engine" in err
+    assert "Traceback" not in err
+    # One sample is not a series: it says what it has, but there is no direction to report,
+    # and the short-paste hint stays the better sentence.
+    one = _write_log(tmp_path, lines[:1], name="one.log")
+    assert servediff.main(["show", str(one)]) == 2
+    assert "samples," not in capsys.readouterr().err
+
+
 WAIT = ("No available shared memory broadcast block found in 60 seconds."
         " This typically happens when some processes are hanging or doing some"
         " time-consuming work (e.g. compilation, weight/kv cache quantization).")

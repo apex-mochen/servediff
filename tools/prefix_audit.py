@@ -18,7 +18,7 @@ kind of count; going through `show --json` would count a file that parses to not
 "unreadable" instead of "lost every key", which is the more interesting number.
 
 The measurement that made 0.4.118's claim and 0.4.119's: with `(APIServer) `, 0.4.118 lost
-facts from 36 of 75 fixtures, parsed 18 to nothing and dropped 746 keys; 0.4.119 lost none.
+facts from 38 of 75 fixtures, parsed 18 to nothing and dropped 746 keys; 0.4.119 lost none.
 """
 import argparse
 import glob
