@@ -7,16 +7,17 @@ looks like four interleaved ones, because vLLM's `--prefix` (and `docker compose
 --prefix`) puts a process tag in front of every line:
 
 ```
-(EngineCore_DP0 pid=671) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
-(EngineCore_DP3 pid=506) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
-(EngineCore_DP1 pid=509) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
-(EngineCore_DP2 pid=510) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP0 pid=671) INFO 11-30-09:04:55 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore_DP3 pid=506) INFO 11-30-09:04:56 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP1 pid=509) INFO 11-30-09:04:56 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP2 pid=510) INFO 11-30-09:04:56 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
 ```
 
-Four lines, four pids, one timestamp: `09:04:50`. This is one minute of a hung run reported
-by four processes that hit the same wall in the same second — which is exactly what a
-data-parallel group does. Each rank runs the same watchdog and prints every interval it
-waited.
+Four lines, four pids, two adjacent seconds (`09:04:55`, then three at `09:04:56`). This is
+one minute of a hung run reported by four processes that hit the same wall within a second —
+which is exactly what a data-parallel group does, the watchdog being armed at slightly
+different moments on each rank. Each rank runs the same watchdog and prints every interval
+it waited.
 
 ## What 0.4.117 printed
 
@@ -102,7 +103,8 @@ many of them", not "what broke".
 
 It also cannot see the topology. Four tags are four processes; whether those four share one
 broadcast buffer is the model's structure, printed elsewhere. The note says the waits were
-concurrent because they carry different pids and one timestamp, and stops there.
+concurrent because they carry different pids and print within the same second, and stops
+there.
 
 ## Where to look next
 
