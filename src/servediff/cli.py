@@ -76,11 +76,15 @@ def _env(key, value):
 class Fact:
     values: list = field(default_factory=list)  # distinct values in order seen
     evidence: list = field(default_factory=list)  # (line number, line text)
+    # The line as the file wrote it, tag and all. Display and detection read `evidence`
+    # (the normalized text); only `_rank_of` needs the tag back.
+    sources: list = field(default_factory=list)
 
-    def add(self, value, lineno: int, line: str) -> None:
+    def add(self, value, lineno: int, line: str, source: str | None = None) -> None:
         if value not in self.values:
             self.values.append(value)
             self.evidence.append((lineno, line.strip()[:300]))
+            self.sources.append((source if source is not None else line).strip()[:300])
 
     @property
     def value(self):
@@ -825,7 +829,10 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # the exception is the only cause the file contains. This is the mid-run sibling of the
     # `WorkerProc initialization failed` rule above: same key, different moment, and the wait
     # that follows it is a symptom of a member that is gone rather than a block that never came.
-    (re.compile(r"\) ERROR .*\[multiproc_executor\.py:\d+\] WorkerProc hit an exception"),
+    # `\) ERROR` used to be the whole anchor, because every real report of this line arrives
+    # behind a `(Worker_TP7 pid=965) ` process tag and the `)` was the only part a rule could
+    # count on. The tag is stripped now (see `_normalize`), so the rule reads the sentence.
+    (re.compile(r"ERROR .*\[multiproc_executor\.py:\d+\] WorkerProc hit an exception"),
      lambda m: [("startup.error", "WorkerProc hit an exception (see worker stack)")]),
     # The second half of torch's two-line OOM: the card it could not fit on. A file can carry
     # this line without the request above it, and even then the numbers answer "how full was
@@ -1077,18 +1084,26 @@ def _rules_for(line: str) -> list:
 
 _TYPOGRAPHIC = ("\u2018", "\u2019", "\u201c", "\u201d", "\u2013", "\u2014")
 
+# vLLM's `--prefix` (and `docker compose logs --prefix`) writes `(APIServer pid=263) ` in
+# front of every line, including the env dump and the engine's own INFO lines. The tag names
+# the process, not the fact, so it is stripped before matching; without this an entirely
+# prefixed file parses as empty. The pid stays in the line number the fact cites.
+_PROC_TAG = re.compile(r"^\(([A-Za-z0-9_.\-]{1,40}) pid=\d+\)[ \t]+")
+
 
 def _normalize(raw: str) -> str:
-    """Strip colour, a bracketed timestamp, and typographic punctuation — but only when the
-    line can contain any of them.
+    """Strip colour, a bracketed timestamp, typographic punctuation, and a process tag — but
+    only when the line can contain any of them.
 
-    Every one of the three passes is a regex or a translate over the whole line, and on a
-    96 MB capture they ran on 1.45 million lines that mostly hold none of it. A character
-    test is a C-level scan; the passes stay available for the lines that need them.
+    Every pass is a regex or a translate over the whole line, and on a 96 MB capture they ran
+    on 1.45 million lines that mostly hold none of it. A character test is a C-level scan; the
+    passes stay available for the lines that need them.
     """
     line = raw
     if "\x1b" in line or "e[" in line:
         line = ANSI.sub("", line)
+    if line.startswith("(") and " pid=" in line[:60]:
+        line = _PROC_TAG.sub("", line, count=1)
     if line.startswith("["):
         line = BRACKET_TS.sub("", line)
     for ch in _TYPOGRAPHIC:
@@ -1133,7 +1148,9 @@ def parse(text: str) -> dict:
     engine = None
 
     def put(key, value, lineno, line):
-        facts.setdefault(key, Fact()).add(value, lineno, line)
+        # `raw` rides along so `_rank_of` can still read the `(Worker_TP7 pid=965)` tag: that is
+        # what keeps a per-worker measurement one number instead of one per worker.
+        facts.setdefault(key, Fact()).add(value, lineno, line, raw)
 
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = _normalize(raw)
@@ -1200,7 +1217,7 @@ def parse(text: str) -> dict:
         put("torch.oom_total_gib", float(card[2]), idx + 2, below)
 
     staging = []
-    stalls: list[tuple[int, int, str]] = []
+    stalls: list[tuple[int, int, str, str | None]] = []
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = _normalize(raw)
         match = _STAGING_ALLOC.search(line)
@@ -1208,8 +1225,9 @@ def parse(text: str) -> dict:
             staging.append((float(match[1]), int(match[2])))
         match = _SHM_STALL.search(line)
         if match:
-            stalls.append((int(match[1]), lineno, line))
-    stall_split = {"total": len(stalls), "after_ready": 0}
+            tag = _PROC_TAG.match(raw)
+            stalls.append((int(match[1]), lineno, line, tag[1] if tag else None))
+    stall_split = {"total": len(stalls), "after_ready": 0, "processes": 0}
     if stalls:
         # A startup that prints this is not failed, it is waiting: one line per interval the
         # engine found no free block, and the seconds in each line are that interval. Forty-
@@ -1217,8 +1235,20 @@ def parse(text: str) -> dict:
         # which is why the count and the total belong in the table rather than in a note.
         facts.setdefault("shm.broadcast_stalls", Fact()).add(
             len(stalls), stalls[0][1], stalls[0][2])
+        # Every EngineCore in a DP or TP group runs this watchdog, and they wait at the same
+        # time: four ranks printing 60 s each is one minute of a hung run, not four. So when
+        # the lines carry process tags and those name more than one process, the seconds are
+        # the longest single process's waits; without tags the sum stays what it was.
+        tags = {tag for _, _, _, tag in stalls if tag}
+        if len(tags) > 1:
+            per_process: dict[str, int] = {}
+            for seconds, _, _, tag in stalls:
+                per_process[tag] = per_process.get(tag, 0) + seconds
+            total_seconds = max(per_process.values())
+        else:
+            total_seconds = sum(seconds for seconds, _, _, _ in stalls)
         facts.setdefault("shm.broadcast_wait_s", Fact()).add(
-            sum(seconds for seconds, _, _ in stalls), stalls[0][1], stalls[0][2])
+            total_seconds, stalls[0][1], stalls[0][2])
         # Where these waits sit relative to "ready" decides what the sum can be claimed to
         # measure. A file with two runs pasted together (the failing one, then the working
         # one) has waits on either side of a single ready line, and the note under `show`
@@ -1227,8 +1257,9 @@ def parse(text: str) -> dict:
         ready_line = None
         if ready is not None and "ready" in ready.values and ready.evidence:
             ready_line = ready.evidence[0][0]
-        after_ready = sum(1 for _, lineno, _ in stalls if ready_line and lineno > ready_line)
-        stall_split = {"total": len(stalls), "after_ready": after_ready}
+        after_ready = sum(1 for _, lineno, _, _ in stalls if ready_line and lineno > ready_line)
+        stall_split = {"total": len(stalls), "after_ready": after_ready,
+                       "processes": len(tags)}
     if staging:
         # One line says one buffer; the question is how many, and how much of the card they
         # take together. Counted here because `Fact.add` collapses identical values on purpose.
@@ -1242,7 +1273,8 @@ def parse(text: str) -> dict:
         fact = facts.get(key)
         if fact is None or len(fact.values) < 2:
             continue
-        ranks = [_rank_of(text) for _, text in fact.evidence]
+        texts = fact.sources or [text for _, text in fact.evidence]
+        ranks = [_rank_of(text) for text in texts]
         seen = [rank for rank in ranks if rank is not None]
         if len(set(seen)) < 2:
             continue  # one rank printed several different measurements: keep them all
@@ -1250,6 +1282,8 @@ def parse(text: str) -> dict:
         keep = seen.index(lowest)
         others = [value for i, value in enumerate(fact.values) if i != keep]
         fact.values = [fact.values[keep]]
+        if fact.sources:
+            fact.sources = [fact.sources[keep]]
         fact.evidence = [fact.evidence[keep],
                          (fact.evidence[keep][0],
                           f"(rank {lowest} of {len(seen)} workers read; other workers: {others})")]
@@ -1367,7 +1401,8 @@ def _facts_from_json(path: Path) -> dict[str, Fact] | None:
             return None
         evidence = [tuple(e) if isinstance(e, list) and len(e) == 2 else e
                     for e in (entry.get("evidence") or [])]
-        facts[key] = Fact(values=list(values), evidence=evidence)
+        facts[key] = Fact(values=list(values), evidence=evidence,
+                          sources=[text for _, text in evidence])
     return facts
 
 
@@ -1752,6 +1787,7 @@ def stall_notes(parsed: dict) -> list[str]:
         human = f"{seconds} s"
     split = parsed.get("stall_split") or {}
     after_ready = int(split.get("after_ready") or 0)
+    processes = int(split.get("processes") or 0)
     notes: list[str] = []
     if after_ready:
         # Every one of these waits belonged to "this startup" only if the file holds one
@@ -1768,6 +1804,13 @@ def stall_notes(parsed: dict) -> list[str]:
         notes.append(f"this startup waited {seconds} s ({human}) for a free broadcast block,"
                      f" across {count} interval(s){state}; the sum is a floor, the first wait"
                      " began before line 1")
+    if processes > 1:
+        # Each EngineCore runs the same watchdog, so these lines are concurrent observations,
+        # not a queue one process sat in. Adding them would report four minutes where the run
+        # was stuck for one.
+        notes.append(f"the {count} interval(s) come from {processes} processes, each printing"
+                     f" every interval it waited: they waited at the same time, so the run was"
+                     f" stuck for about {seconds} s, not {count * seconds} s")
     # A dead member turns the waits from a question into an answer: the engine is not waiting
     # for a free block, it is waiting on a worker that is gone. Only said when the death is
     # printed before the first wait, because that is the order causality has; a worker that

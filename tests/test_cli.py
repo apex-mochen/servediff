@@ -488,7 +488,7 @@ def test_stall_note_does_not_claim_a_later_runs_waits(tmp_path, capsys):
     two = tmp_path / "two.log"
     two.write_text(stall + ready + stall + stall)
     parsed = servediff.parse(two.read_text(encoding="utf-8"))
-    assert parsed["stall_split"] == {"total": 3, "after_ready": 2}
+    assert parsed["stall_split"] == {"total": 3, "after_ready": 2, "processes": 1}
     assert servediff.main(["show", str(two)]) == 0
     out = capsys.readouterr().out
     assert "2 of them came after `startup` reported ready" in out, out
@@ -4018,6 +4018,58 @@ def test_a_broken_facts_file_keeps_the_parsers_own_words(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "not JSON" in err
     assert "is a server log" not in err
+
+def test_every_fact_survives_a_file_every_line_of_which_carries_a_process_tag():
+    # vLLM's --prefix (and `docker compose logs --prefix`) writes `(APIServer pid=263) ` in
+    # front of every line. Before the tag was stripped, such a file parsed as empty: the env
+    # dump's anchored lines stopped matching and the engine could not even be named.
+    f = facts("vllm-0.32.0-cuda-collectenv.log")
+    prefixed = servediff.parse("\n".join("(APIServer pid=263) " + line
+                                         for line in (FIX / "vllm-0.32.0-cuda-collectenv.log")
+                                         .read_text(encoding="utf-8").splitlines()))["facts"]
+    assert set(prefixed) == set(f), sorted(set(f) ^ set(prefixed))
+    assert prefixed["env.os"].value == f["env.os"].value
+    # The tag names the process, so it must not turn into a fact of its own.
+    assert "APIServer" not in str({k: v.value for k, v in prefixed.items()})
+
+
+def test_the_process_tag_is_still_where_the_rank_is_read_from():
+    # `model_loading.seconds` is printed by every TP rank with its own measurement. The dedup
+    # reads the rank out of the tag, so evidence keeps the normalized line and `sources` keeps
+    # the line as written; losing either turns one number into four.
+    text = "\n".join(
+        f"(Worker_TP{rank} pid={900 + rank}) INFO 10-28 11:28:12 [model_runner.py:302]"
+        f" Model loading took 1.14 GiB and {36 + rank}.0 seconds"
+        for rank in range(4))
+    f = servediff.parse(text)["facts"]["model_loading.seconds"]
+    assert f.values == [36.0]
+    assert f.evidence[0][1].startswith("INFO 10-28 11:28:12")
+    assert "(rank 0 of 4 workers read; other workers: [37.0, 38.0, 39.0])" in f.evidence[1][1]
+
+
+def test_concurrent_rank_watchdogs_do_not_add_up_to_one_runs_wait(tmp_path, capsys):
+    # Four EngineCores print the same 60 s watchdog in the same minute (vllm#70943). Summing
+    # them reported a four-minute hang for a run that was stuck for one.
+    lines = "\n".join(
+        f"(EngineCore_DP{rank} pid={671 + rank}) INFO 11-30-09:04:5{rank} [patch_shm_broadcast.py:74]"
+        " No available shared memory broadcast block found in 60 seconds. This typically happens"
+        " when some processes are hanging or doing some time-consuming work"
+        for rank in range(4)) + "\n"
+    log = tmp_path / "four-ranks.log"
+    log.write_text(lines, encoding="utf-8")
+    parsed = servediff.parse(lines)
+    assert parsed["facts"]["shm.broadcast_stalls"].value == 4
+    assert parsed["facts"]["shm.broadcast_wait_s"].value == 60
+    assert parsed["stall_split"] == {"total": 4, "after_ready": 0, "processes": 4}
+    assert servediff.main(["show", str(log)]) == 0
+    out = capsys.readouterr().out
+    assert "come from 4 processes" in out, out
+    assert "about 60 s, not 240 s" in out, out
+    # Untagged lines stay a sequence: one process printing four intervals did wait four minutes.
+    untagged = "\n".join(["INFO [shm_broadcast.py:542] No available shared memory broadcast"
+                          " block found in 60 seconds"] * 4) + "\n"
+    assert servediff.parse(untagged)["facts"]["shm.broadcast_wait_s"].value == 240
+
 
 def test_show_says_where_a_truncated_startup_stops(tmp_path, capsys):
     """A log cut before KV allocation listed ordinary facts and looked like a healthy run.

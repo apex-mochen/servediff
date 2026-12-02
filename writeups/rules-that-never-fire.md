@@ -12,7 +12,7 @@ So: which of the 203 have ever matched a line of the corpus? Until today, nothin
 
 ```
 $ python tools/rule_coverage.py --repo .
-73 log(s), 6805 line(s), 203 rule(s)
+74 log(s), 6809 line(s), 203 rule(s)
  64        0  Memory after warmup: ([\d.]+) GiB free, ...
 133        0  We must use the `spawn` multiprocessing start method
 158        0  Using (Eagle\d*) auxiliary layers from config: (.+)$
@@ -38,7 +38,7 @@ exact wording no paste here happens to contain — an Eagle auxiliary-layer coun
 model length being overridden, `FlashInfer resolved query dtypes`.
 
 Those are exactly the lines people paste into bug reports when their server will not start.
-The corpus is seventy-three startup logs collected from public issues — and not one of them
+The corpus is seventy-four startup logs collected from public issues — and not one of them
 happened to fail in those fourteen particular ways. The rule that reads a CUDA OOM has
 never been run against a CUDA OOM.
 

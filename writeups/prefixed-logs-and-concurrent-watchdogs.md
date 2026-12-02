@@ -1,0 +1,121 @@
+# Every line began with `(EngineCore_DP0 pid=671)` — the run waited a minute, not four
+
+> From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
+
+A bug report pasted from a 1P1D deployment does not look like a single process's log. It
+looks like four interleaved ones, because vLLM's `--prefix` (and `docker compose logs
+--prefix`) puts a process tag in front of every line:
+
+```
+(EngineCore_DP0 pid=671) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore_DP3 pid=506) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP1 pid=509) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+(EngineCore_DP2 pid=510) INFO 11-30-09:04:50 [patch_shm_broadcast.py:74] No available shared memory broadcast block found in 60 seconds. ...
+```
+
+Four lines, four pids, one timestamp: `09:04:50`. This is one minute of a hung run reported
+by four processes that hit the same wall in the same second — which is exactly what a
+data-parallel group does. Each rank runs the same watchdog and prints every interval it
+waited.
+
+## What 0.4.117 printed
+
+```
+$ servediff show 70943-prefixed-1p1d-shm-wait.log
+shm.broadcast_stalls             4                                                            line 1
+shm.broadcast_wait_s             240                                                          line 1
+
+note: this startup waited 240 s (4 min) for a free broadcast block, across 4 interval(s); the sum is a floor, the first wait began before line 1
+```
+
+Every word of that is derived from the four lines, and the number is wrong. The runs waited
+**at the same time**; adding four concurrent observations gives four minutes for a run that
+was stuck for one. "The sum is a floor" was honest about a file with one process in it and
+misleading about a file with four — and the tag that says which case this is was sitting
+right there at the start of each line, being ignored.
+
+## What it prints now
+
+```
+$ servediff show 70943-prefixed-1p1d-shm-wait.log
+shm.broadcast_stalls             4                                                            line 1
+shm.broadcast_wait_s             60                                                           line 1
+
+note: this startup waited 60 s (1 min) for a free broadcast block, across 4 interval(s); the sum is a floor, the first wait began before line 1
+note: the 4 interval(s) come from 4 processes, each printing every interval it waited: they waited at the same time, so the run was stuck for about 60 s, not 240 s
+```
+
+`60`, not `240`. The second note is the one that matters: it states the *reason* the number
+changed, so a reader who has four ranks in front of them can check it against their own
+topology instead of trusting a total. The rule now has the process tag to work with,
+because the parser keeps the tag on the side (`Fact.sources`) while the line it reasons over
+is the line without it.
+
+An untagged file is untouched: four intervals from one process are still `240 s`, because
+one process printing four intervals did sit there for four minutes. The distinction is
+carried by the prefix, not guessed from the count.
+
+## The tag cost more than one number
+
+Stripping the prefix is not cosmetic. The env dump, the version line, the worker table — the
+rules that read them are anchored (`^vLLM Version`, `^env:`, …), because an unanchored
+`vLLM Version` inside a traceback or an error message would name the wrong engine. A
+four-space paste or a `--prefix` puts a tag where the anchor expects a column, and the rule
+stops matching.
+
+Measured on this repository's own corpus, with the tag put in front of every line of every
+fixture:
+
+```
+0.4.117: files losing keys under a prefix: 38
+0.4.118 tree: files losing keys under a prefix: 0
+0.4.117 lost keys total: 712
+0.4.117 files losing every key: 20
+```
+
+**Twenty of seventy-three** readable files parsed to *nothing* — not a worse reading, an
+empty one. An empty `show` on a log full of facts is the failure mode that makes a tool
+look wrong rather than incomplete, and it is the one that a user never reports: they stop
+using it instead.
+
+The tag also broke a second path: `engine.version` is read from the version line *and*
+from the fact's own evidence text, and the per-worker deduplication reads the rank out of
+the same `(Worker_TP7 pid=…)` tag. Both now read the raw line from `sources`, so the rank
+survives while the number keeps its `line N`.
+
+## Order matters
+
+The tag is stripped after the ANSI escapes and **before** the bracketed timestamp, because a
+line that begins `[2026-11-30 09:04:50]` and a line that begins `(APIServer pid=263) [2026-…]`
+would otherwise take two different paths through the parser. Measured on the corpus: 71 of
+73 files were handled by the tag pass alone; putting it ahead of the timestamp pass made it
+73 of 73. One order is not a preference, it is a count.
+
+## What it does not tell you
+
+It does not tell you *why* no broadcast block came free. That issue's own traceback is an
+`APIServer` `ValueError` for a multimodal request sent to a model built without the
+multimodal path, and its device-side lines (`notify wait timeout`,
+`rtsLaunchKernelWithHostArgs`) are a second failure on Ascend hardware. Neither is in this
+excerpt, and neither is a fact about the wait — the four lines answer "how long, and how
+many of them", not "what broke".
+
+It also cannot see the topology. Four tags are four processes; whether those four share one
+broadcast buffer is the model's structure, printed elsewhere. The note says the waits were
+concurrent because they carry different pids and one timestamp, and stops there.
+
+## Where to look next
+
+- `servediff show run.log` on your own paste: if `shm.broadcast_wait_s` is a multiple of
+  the watchdog interval, compare it with `shm.broadcast_stalls` before believing the total —
+  a stuck DP group reports one interval per rank, not one per minute.
+- `servediff audit run.log` is the check for the empty-parse failure: it lists every line no
+  rule read. A file that prints `0 unread line(s)` and still shows nothing is a bug worth
+  reporting; a file with forty unread lines is a paste that needs its tag.
+- `servediff diff hung.log healthy.log` puts the stalls and the wait side by side, so
+  "the healthy run never printed it" is a row.
+
+The fixture is `tests/fixtures/vllm-issue-2026-12/70943-prefixed-1p1d-shm-wait.log`, copied
+from [vllm#70943](https://github.com/vllm-project/vllm/issues/70943) with one change — the
+four spaces the paste added inside its code block are removed — and its provenance file
+next to it says what is missing and why that matters.

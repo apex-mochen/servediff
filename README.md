@@ -105,7 +105,7 @@ in the paste. The write-up shows the reading, with line numbers.
 Install from PyPI. A different, unrelated tool also uses the name `servediff` in a
 third-party Homebrew tap; the `pip install servediff` package is this one.
 
-The measurement this project is built on — seventy-three startup logs pasted into public bug
+The measurement this project is built on — seventy-four startup logs pasted into public bug
 reports, nothing the parser cannot read — is one command in a checkout, and it answers for
 every log with one line each:
 
@@ -925,7 +925,7 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   [writeups/empty-corpus-passes-the-gate.md](https://github.com/apex-mochen/servediff/blob/main/writeups/empty-corpus-passes-the-gate.md)
   shows the green result that measured nothing, and the CI step it broke first.
 - A rule that never fires looks exactly like a rule that works: both answer "no fact"
-  on every log you have. Of the 203 rules in the table, 189 fire somewhere in the 73-log
+  on every log you have. Of the 203 rules in the table, 189 fire somewhere in the 74-log
   corpus and 14 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
   names them, and `tools/rule_coverage.py` prints the zero-hit positions.
@@ -974,6 +974,12 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   [writeups/vllm-kv-cache-shortfall.md](https://github.com/apex-mochen/servediff/blob/main/writeups/vllm-kv-cache-shortfall.md)
   shows the three numbers that message already contains, why they are one equation with a
   0.17 GiB gap, and what a log cannot tell you about who took that gap.
+- When every line of the paste begins with a process tag — `(EngineCore_DP0 pid=671) INFO …`
+  from `--prefix` or `docker compose logs` —
+  [writeups/prefixed-logs-and-concurrent-watchdogs.md](https://github.com/apex-mochen/servediff/blob/main/writeups/prefixed-logs-and-concurrent-watchdogs.md)
+  shows why four ranks printing one 60 s watchdog is a one-minute hang and not four, and the
+  712 facts that used to vanish from 38 of 73 files when the tag sat where the anchored rules
+  expect a column.
 - When the log says `Async scheduling will be disabled because it is not supported with the
   ray distributed executor backend`,
   [writeups/ray-async-scheduling.md](https://github.com/apex-mochen/servediff/blob/main/writeups/ray-async-scheduling.md)
@@ -992,7 +998,7 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
 
 - `python -m pytest -q` — the whole suite, over the rule table and every command's output.
 - `python tools/invariants.py --repo .` — eleven questions asked of the same log corpus from
-  different angles (`--sample 10` for a quick loop; the whole 73-log corpus takes a few
+  different angles (`--sample 10` for a quick loop; the whole 74-log corpus takes a few
   minutes): self-diff empty, diff symmetric, text/json/markdown agree, repeats counts the
   file, diff json adds up, series is the union of diffs, stdin and path agree, gz and plain
   agree, gz facts and plain facts agree, rotations are logs, diff on gz agrees with plain.
