@@ -123,13 +123,13 @@ rules that read them are anchored (<code>^vLLM Version</code>, <code>^env:</code
 four-space paste or a <code>--prefix</code> puts a tag where the anchor expects a column, and the rule
 stops matching.</p>
 <p>Measured on this repository's own corpus, with the tag put in front of every line of every
-fixture:</p>
-<pre><code>0.4.117: files losing keys under a prefix: 38
-0.4.118 tree: files losing keys under a prefix: 0
-0.4.117 lost keys total: 712
-0.4.117 files losing every key: 20
+fixture — the command is in the repository, so the four numbers below are a run, not a
+recollection:</p>
+<pre><code>$ python tools/prefix_audit.py --tag &quot;(APIServer pid=263) &quot; --old ...\sd117\Scripts\python.exe
+old  (APIServer pid=263)  -&gt; 75 file(s): 38 lose facts, 18 parse empty, 712 keys lost, 0 unreadable
+tree (APIServer pid=263)  -&gt; 75 file(s): 0 lose facts, 0 parse empty, 0 keys lost, 0 unreadable
 </code></pre>
-<p><strong>Twenty of seventy-three</strong> readable files parsed to <em>nothing</em> — not a worse reading, an
+<p><strong>Eighteen of seventy-five</strong> readable files parsed to <em>nothing</em> — not a worse reading, an
 empty one. An empty <code>show</code> on a log full of facts is the failure mode that makes a tool
 look wrong rather than incomplete, and it is the one that a user never reports: they stop
 using it instead.</p>
@@ -140,9 +140,9 @@ survives while the number keeps its <code>line N</code>.</p>
 <h2>Order matters</h2>
 <p>The tag is stripped after the ANSI escapes and <strong>before</strong> the bracketed timestamp, because a
 line that begins <code>[2026-11-30 09:04:50]</code> and a line that begins <code>(APIServer pid=263) [2026-…]</code>
-would otherwise take two different paths through the parser. Measured on the corpus: 71 of
-73 files were handled by the tag pass alone; putting it ahead of the timestamp pass made it
-73 of 73. One order is not a preference, it is a count.</p>
+would otherwise take two different paths through the parser. Measured when the corpus held
+73 fixtures: 71 of them were handled by the tag pass alone; putting it ahead of the timestamp
+pass made it 73 of 73. One order is not a preference, it is a count.</p>
 <h2>What it does not tell you</h2>
 <p>It does not tell you <em>why</em> no broadcast block came free. That issue's own traceback is an
 <code>APIServer</code> <code>ValueError</code> for a multimodal request sent to a model built without the
