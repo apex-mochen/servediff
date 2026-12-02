@@ -131,6 +131,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> seconds, token ranges</p>
 <p>torch.compile / inductor on the backbone: backend, ranges compiled, fusions enabled, seconds spent, and why a recompile happened.</p>
 <p class="note">What it does not tell you: compile.total_s hides which phase grew; compile.dynamo_s, graph_s and warmup_s split it</p>
+<h3><code>compile.cached_range</code></h3>
+<p><strong>Measured in:</strong> token ranges</p>
+<p>The compile range torch.compile kept from, or read back out of, its own cache: &#x27;Cache the graph of compile range (0, 7) for later use&#x27; when it wrote one, &#x27;Directly load the compiled graph(s) for compile range (0, 7) from the cache, took 0.4 s&#x27; when a later run hit it.</p>
+<p class="note">What it does not tell you: a write and a read mean the same thing for a diff -- this range&#x27;s graph exists -- so the two spellings are one fact; the seconds are left out because two runs of the same box differ in them</p>
 <h2 id="cpu"><code>cpu</code></h2>
 <p><strong>Measured in:</strong> counts, ids</p>
 <p>CPU-side threading and affinity: torch threads, OMP threads, NUMA mode and membind, reserved cores, and the core ids bound.</p>
@@ -179,6 +183,14 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a label or an op name</p>
 <p>Kernel-level choices and events: JIT during inference, FlashInfer autotune, and the final IR op priority per fused operator.</p>
 <p class="note">What it does not tell you: kernel.ir_op.* is the priority list after platform defaults, so a diff there is a change in which fused op wins, not in what you asked for</p>
+<h3><code>kernel.cuda_error</code></h3>
+<p><strong>Measured in:</strong> an error message</p>
+<p>The CUDA fault itself, in either spelling a failing worker prints: &#x27;CUDA error (cudaErrorIllegalAddress): …&#x27; or &#x27;torch.AcceleratorError: CUDA error: an illegal memory access was encountered&#x27;.</p>
+<p class="note">What it does not tell you: the advice block beneath it (&#x27;Search for `cudaErrorIllegalAddress` …&#x27;, CUDA_LAUNCH_BLOCKING=1, `TORCH_USE_CUDA_DSA`) is the same four lines on every such paste and is read as noise, so this line is the only one that says which fault it was</p>
+<h3><code>kernel.tilelang_jit</code></h3>
+<p><strong>Measured in:</strong> kernel names</p>
+<p>The fused kernels TileLang compiled from source at startup, one value per kernel (&#x27;TileLang begins to compile kernel `mhc_pre_big_fuse_with_norm`&#x27;).</p>
+<p class="note">What it does not tell you: the set is a cache fact, not a capability: a first run on a box lists kernels that every later run loads from disk, so two runs differing here are the same build with a colder cache</p>
 <h3><code>kernel.triton_disabled</code></h3>
 <p><strong>Measured in:</strong> a reason, not a flag</p>
 <p>Why Triton was switched off: this build&#x27;s Triton wheel has no CPU backend (&#x27;Triton is installed, but doesn&#x27;t include CPU backend. Disabling Triton.&#x27;).</p>

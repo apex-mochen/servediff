@@ -144,6 +144,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <th>0.4.123</th>
 <th>0.4.124</th>
 <th>0.4.125</th>
+<th>0.4.126</th>
 </tr>
 </thead>
 <tbody>
@@ -152,14 +153,16 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>1 077</td>
 <td>1 053</td>
 <td>753</td>
-<td><strong>623</strong></td>
+<td>623</td>
+<td><strong>524</strong></td>
 </tr>
 <tr>
 <td>distinct shapes</td>
 <td>351</td>
 <td>—</td>
 <td>284</td>
-<td><strong>252</strong></td>
+<td>252</td>
+<td><strong>228</strong></td>
 </tr>
 <tr>
 <td>lines classified noise</td>
@@ -167,19 +170,27 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>2 401</td>
 <td>2 701</td>
 <td>2 810</td>
+<td>2 867</td>
 </tr>
 </tbody>
 </table>
-<p>The remaining 623 are what the sample really contains. A keyword sweep over them — not a claim
-about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and the
-rest in neither bucket. That number is the useful one: it is the size of the queue, measured on
-the logs people actually paste, instead of guessed.</p>
+<p>The remaining 524 are what the sample really contains. A keyword sweep over the 623 I started
+this tranche with — not a claim about correctness, just a first sort — put 270 in failure lines,
+93 in progress bars and the rest in neither bucket. That number is the useful one: it is the
+size of the queue, measured on the logs people actually paste, instead of guessed.</p>
 <p>0.4.125 took the next 130 off it, both classes the sweep named: 104 were a crash dump's native
 <code>frame #N:</code> backtrace (vllm#49101 — the facts live in the error line above the stack), and 26
 were settings vLLM prints when KV leaves the card or a wheel disables a kernel path
 (vllm#46933, #55114, #45447): <code>transfer.connector OffloadingConnector</code>,
 <code>transfer.offloading_spec CPUOffloadingSpec</code>, <code>transfer.use_mla True</code>,
 <code>kernel.triton_disabled no CPU backend in this build</code>.</p>
+<p>0.4.126 was the first tranche where most of the lines turned out to <em>say</em> something, so they
+became facts rather than noise: <code>kernel.tilelang_jit</code> (the fused kernels TileLang compiled at
+startup, vllm#48809), and the load side of <code>compile.cached_range</code> (vllm#44985). Two more were
+faults hiding behind scaffolding: <code>kernel.cuda_error an illegal memory access was encountered</code>
+(vllm#51297, where vLLM's four-line advice block was arriving as four findings per crash) and
+<code>dist.store_error recvValue: Connection reset by peer</code> (vllm#49101, where torch's C++
+<code>Exception raised from …</code> header introduced a stack nobody needs to read).</p>
 <p>Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is <code>audit.unread_samples()</code> then <code>audit.split()</code> — note that <code>unread()</code> alone returns
 <em>all</em> unread lines, noise included, which is how I first reported 2 101 for a set that was
