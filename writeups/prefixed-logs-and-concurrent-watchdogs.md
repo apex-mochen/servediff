@@ -56,6 +56,34 @@ An untagged file is untouched: four intervals from one process are still `240 s`
 one process printing four intervals did sit there for four minutes. The distinction is
 carried by the prefix, not guessed from the count.
 
+## The pid in the tag was incidental
+
+The first version read the identity out of `(EngineCore_DP0 pid=671)`, pid included. vLLM
+0.34 prints the same tag without it — `(EngineCore_DP0) INFO …` — and the collapse never ran
+there: two DP engine cores, one 60 s interval each for the same minute, added up to `120`.
+
+The same two lines, before and after the fix (from
+[vllm#71119](https://github.com/vllm-project/vllm/issues/71119), a PP + EPLB + MTP startup
+that ends in the 600 s engine-ready timeout):
+
+```text
+$ servediff show 71119.log                                    # 0.4.118
+shm.broadcast_stalls             2                                                            line 2
+shm.broadcast_wait_s             120                                                          line 2
+
+$ servediff show 71119.log                                    # 0.4.119
+shm.broadcast_stalls             2                                                            line 2
+shm.broadcast_wait_s             60                                                           line 2
+note: the 2 interval(s) come from 2 processes, each printing every interval it waited: they
+waited at the same time, so the run was stuck for about 60 s, not 120 s
+```
+
+What the note needs is *distinct tags*, not distinct pids: the pid says which process, the
+name says which role, and both halves of the tag space (`(EngineCore_DP0 pid=671)` and
+`(EngineCore_DP0)`) are the same process. The corpus says the widening changed nothing else —
+`0 lost, 0 changed, 0 added` over the 74 logs that already existed, and the one value that
+moved is this fixture.
+
 ## The tag cost more than one number
 
 Stripping the prefix is not cosmetic. The env dump, the version line, the worker table — the
@@ -103,7 +131,7 @@ many of them", not "what broke".
 
 It also cannot see the topology. Four tags are four processes; whether those four share one
 broadcast buffer is the model's structure, printed elsewhere. The note says the waits were
-concurrent because they carry different pids and print within the same second, and stops
+concurrent because the tags differ and the lines print within the same second, and stops
 there.
 
 ## Where to look next

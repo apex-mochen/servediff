@@ -975,11 +975,12 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   shows the three numbers that message already contains, why they are one equation with a
   0.17 GiB gap, and what a log cannot tell you about who took that gap.
 - When every line of the paste begins with a process tag — `(EngineCore_DP0 pid=671) INFO …`
-  from `--prefix` or `docker compose logs` —
+  from `--prefix`, or `(EngineCore_DP0) INFO …` with no pid, as vLLM 0.34 prints it, or
+  `docker compose logs` —
   [writeups/prefixed-logs-and-concurrent-watchdogs.md](https://github.com/apex-mochen/servediff/blob/main/writeups/prefixed-logs-and-concurrent-watchdogs.md)
-  shows why four ranks printing one 60 s watchdog is a one-minute hang and not four, and the
+  shows why four ranks printing one 60 s watchdog is a one-minute hang and not four, the
   712 facts that used to vanish from 38 of 73 files when the tag sat where the anchored rules
-  expect a column.
+  expect a column, and why a tag without a pid still has to count as one process.
 - When the log says `Async scheduling will be disabled because it is not supported with the
   ray distributed executor backend`,
   [writeups/ray-async-scheduling.md](https://github.com/apex-mochen/servediff/blob/main/writeups/ray-async-scheduling.md)
