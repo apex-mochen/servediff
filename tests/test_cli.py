@@ -4047,6 +4047,34 @@ def test_the_process_tag_is_still_where_the_rank_is_read_from():
     assert "(rank 0 of 4 workers read; other workers: [37.0, 38.0, 39.0])" in f.evidence[1][1]
 
 
+def test_the_same_watchdog_under_a_tag_without_a_pid_is_one_minute_not_two(tmp_path, capsys):
+    """vLLM 0.34 drops the pid from the tag: `(EngineCore_DP0) INFO …` (vllm#71119).
+
+    The concurrent-wait collapse keyed on the ` pid=` form of the tag, so two DP engine
+    cores, each reporting one 60 s interval for the same minute, added up to a two-minute
+    stall the run never had — the 0.4.118 fix, missing from the shape 0.34 actually prints.
+    """
+    source = (Path(__file__).parent / "fixtures" / "vllm-issue-2026-12"
+              / "71119-tag-without-pid-shm-wait.log")
+    text = source.read_text(encoding="utf-8")
+    parsed = servediff.parse(text)
+    facts = parsed["facts"]
+    assert facts["shm.broadcast_stalls"].value == 2
+    assert facts["shm.broadcast_wait_s"].value == 60
+    assert parsed["stall_split"] == {"total": 2, "after_ready": 0, "processes": 2}
+    assert facts["kv_cache.memory_gib"].value == 116.38
+
+    assert servediff.main(["show", str(source)]) == 0
+    out = capsys.readouterr().out
+    assert "come from 2 processes" in out, out
+    assert "about 60 s, not 120 s" in out, out
+
+    # The tag itself is still taken off the line, pid or no pid — and a parenthetical that
+    # is prose rather than a tag is left where it is.
+    assert servediff._normalize("(EngineCore_DP0) INFO 12-01 08:47:34 x") == "INFO 12-01 08:47:34 x"
+    assert servediff._normalize("(see the note) INFO 12-01 08:47:34 x") == "(see the note) INFO 12-01 08:47:34 x"
+
+
 def test_concurrent_rank_watchdogs_do_not_add_up_to_one_runs_wait(tmp_path, capsys):
     # Four EngineCores print the same 60 s watchdog in the same minute (vllm#70943). Summing
     # them reported a four-minute hang for a run that was stuck for one.

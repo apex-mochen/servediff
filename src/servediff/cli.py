@@ -1088,7 +1088,10 @@ _TYPOGRAPHIC = ("\u2018", "\u2019", "\u201c", "\u201d", "\u2013", "\u2014")
 # front of every line, including the env dump and the engine's own INFO lines. The tag names
 # the process, not the fact, so it is stripped before matching; without this an entirely
 # prefixed file parses as empty. The pid stays in the line number the fact cites.
-_PROC_TAG = re.compile(r"^\(([A-Za-z0-9_.\-]{1,40}) pid=\d+\)[ \t]+")
+# vLLM 0.34 prints the same tag without the pid — `(EngineCore_DP0) INFO …` — so the pid is
+# optional here. The name still has to be one word of tag characters (no spaces, no `=`),
+# which keeps prose that happens to start with a parenthetical out of it.
+_PROC_TAG = re.compile(r"^\(([A-Za-z0-9_.\-]{1,40})(?: pid=\d+)?\)[ \t]+")
 
 
 def _normalize(raw: str) -> str:
@@ -1102,7 +1105,7 @@ def _normalize(raw: str) -> str:
     line = raw
     if "\x1b" in line or "e[" in line:
         line = ANSI.sub("", line)
-    if line.startswith("(") and " pid=" in line[:60]:
+    if line.startswith("(") and ") " in line[:45]:
         line = _PROC_TAG.sub("", line, count=1)
     if line.startswith("["):
         line = BRACKET_TS.sub("", line)

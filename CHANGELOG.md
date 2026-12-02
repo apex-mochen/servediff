@@ -1,6 +1,37 @@
 # Changelog
 
-## 0.4.118
+## 0.4.119
+
+0.4.118 made four ranks' watchdogs count as one minute by reading the process tag in front of
+each line — the tag it knew was `(EngineCore_DP0 pid=671)`. vLLM 0.34 drops the pid from that
+tag, so the same collapse never ran on the logs 0.34 actually writes:
+
+```text
+$ servediff show 71119.log                                          # 0.4.118
+shm.broadcast_stalls             2                                                            line 2
+shm.broadcast_wait_s             120                                                          line 2
+```
+
+Two DP engine cores, one 60 s interval each, for the same minute. The pid is optional in the
+tag now, and both halves of the tag space collapse:
+
+```text
+$ servediff show 71119.log                                          # 0.4.119
+shm.broadcast_stalls             2                                                            line 2
+shm.broadcast_wait_s             60                                                           line 2
+note: the 2 interval(s) come from 2 processes, each printing every interval it waited: they
+waited at the same time, so the run was stuck for about 60 s, not 120 s
+```
+
+This came from a real report (vllm#71119, a PP + EPLB + MTP startup that ends in the 600 s
+engine-ready timeout), and the fixture is that paste, verbatim, three lines:
+`71119-tag-without-pid-shm-wait.log`.
+
+Blast radius, measured rather than assumed: all 74 existing corpus logs were read by 0.4.118
+and by this build — `0 lost, 0 changed, 0 added, 0 unreadable`; the one changed value in the
+whole corpus is the new fixture, `120` → `60`. Prose that merely starts with a parenthetical
+(`(see the note) …`) is still not treated as a tag.
+
 
 vLLM 1P1D logs prefix every line with the process that wrote it, and the parser matched from the
 start of the line, so a prefixed log lost facts in silence:
