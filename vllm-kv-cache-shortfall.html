@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>&quot;3.35 GiB KV cache is needed&quot; — the log already holds all three numbers</title>
+<meta name="description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/vllm-kv-cache-shortfall.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="&quot;3.35 GiB KV cache is needed&quot; — the log already holds all three numbers">
+<meta property="og:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/vllm-kv-cache-shortfall.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="&quot;3.35 GiB KV cache is needed&quot; — the log already holds all three numbers">
+<meta name="twitter:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>"3.35 GiB KV cache is needed" — the log already holds all three numbers</h1>
+<blockquote>
+<p>From the tool: <code>pip install servediff</code> — then <code>servediff show run.log</code> answers the same question about your log, with line numbers.</p>
+</blockquote>
+<p>This is the most common vLLM startup failure that is not an OOM. You asked for a long
+context, the weights and the CUDA graphs loaded fine, and then the engine refuses to start
+because the KV cache it would need at that length does not fit beside everything else:</p>
+<pre><code>ValueError: To serve at least one request with the model's max seq len (36000), (3.35 GiB KV cache is needed, which is larger than the available KV cache memory (3.18 GiB). Based on the available memory, the estimated maximum model length is 34112. The KV cache gets what is left after the model, its activations, CUDA graphs and warmup within `gpu_memory_utilization`=0.85; ... See https://docs.vllm.ai/en/latest/configuration/conserving_memory/ for more details.
+</code></pre>
+<p>Three numbers in one sentence: <strong>36000</strong> (what you asked for), <strong>3.35 GiB</strong> (what that would
+cost in cache), <strong>3.18 GiB</strong> (what was left for the cache), and <strong>34112</strong> (the length the
+card can actually serve. That is the whole diagnosis, and it is printed by the process that
+failed, before anything exits.</p>
+<h2>What <code>servediff show</code> prints</h2>
+<pre><code>$ servediff show 71142-qwen3-nvfp4-kv-shortfall.log
+kv_cache.available_gib           3.18                                                         line 1
+kv_cache.needed_gib              3.35                                                         line 1
+model.max_len_fit                34112                                                        line 1
+startup                          failed                                                       line 1
+startup.error                    ValueError: To serve at least one request with the model'... line 1
+</code></pre>
+<p>Five rows, one line each claimed from one physical line — the message is not split across
+lines by a formatter, so every fact points at <code>line 1</code>. That matters when you have forty
+thousand lines of startup noise: the fact is pinned to a line you can open, not to a
+paragraph you have to re-read.</p>
+<p><code>startup failed</code> is derived, not printed: there is an error line and no ready line, and
+nothing else in the file says the server came up.</p>
+<h2>The three numbers are one equation</h2>
+<p>The engine's arithmetic is, roughly, <code>needed = max_model_len × per-token cost</code>, and
+<code>fit = available × (1 / per-token cost)</code>. So the log's own numbers should agree with each
+other:</p>
+<pre><code>3.18 GiB / 3.35 GiB × 36000 = 34173 tokens
+</code></pre>
+<p>The message says 34112. The 61-token difference is rounding in the printed GiB — two
+decimals on 3.35 and 3.18 is enough to move the estimate. That is worth knowing before you
+treat any of these three numbers as exact: they are a sizing argument, not a measurement.</p>
+<p>The gap that has to be closed is the other pair: <strong>0.17 GiB</strong>. At the same per-token cost
+that is about 1 800 tokens of context — 36 000 down to 34 112 — or you find 0.17 GiB
+somewhere else in the memory split.</p>
+<h2>What it does not tell you</h2>
+<p>It does not tell you <em>what</em> took the 0.17 GiB. The rule reads the refusal, not the memory
+plan: weights, activations, CUDA graph captures, warmup, the vision encoder's buffers — all
+of it is already subtracted before "available" is printed, and the message does not break
+the subtraction down.</p>
+<p>The reporter of
+<a href="https://github.com/vllm-project/vllm/issues/71142">vllm#71142</a> found the missing piece by
+reading code, not the log: the vision encoder's <code>pos_embeds</code> staying referenced through the
+remaining vision blocks, holding memory that the sizing pass assumed was gone. A log diff
+cannot show you a reference count. What it can show you is whether the same flags on another
+build (or another card) print a different <code>available</code> — and that is the question to ask
+first, because it separates "this model never fit here" from "this build stopped fitting
+where the last one did".</p>
+<h2>Where to look next</h2>
+<ul>
+<li><code>servediff explain kv_cache.available_gib</code> and <code>… needed_gib</code> say what each side means and
+  what it cannot answer; <code>model.max_len_fit</code> is the length at the concurrency the message
+  assumes, not at your <code>--max-num-seqs</code>.</li>
+<li>If you have two failing runs — say one before a fix and one after — <code>servediff diff a.log
+  b.log</code> puts <code>available_gib</code>, <code>needed_gib</code> and <code>max_len_fit</code> in one table and marks the ones
+  that moved, so "the fix bought 0.2 GiB" is a row, not an impression.</li>
+<li>If your run is a different failure (OOM at request time, a hung EngineCore, a worker that
+  died), <code>servediff audit run.log</code> lists the lines it read nothing from — the honest way to
+  find out whether the tool missed your fact or your log really does not contain it.</li>
+</ul>
+<p>The fixture behind this post is
+<code>tests/fixtures/vllm-issue-2026-12/71142-qwen3-nvfp4-kv-shortfall.log</code>, with its provenance
+file next to it saying what was cut and why. The message is copied whole, including the
+advice at the end, because that advice names the only four knobs that can close the gap.</p>
+</body>
+</html>

@@ -182,10 +182,18 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> GiB for sizes, tokens for tokens, sequences for concurrency</p>
 <p>The cache the engine sized after profiling: GiB and tokens it holds, the sequence length and concurrency that implies, its dtype and block layout, and anything the engine had to pad or set aside.</p>
 <p class="note">What it does not tell you: this is what the engine decided the cache is, after auto-fitting; what you asked for is in arg.kv_cache_dtype / kv_cache.requested_gib</p>
+<h3><code>kv_cache.available_gib</code></h3>
+<p><strong>Measured in:</strong> GiB</p>
+<p>What was left for the cache at the moment of the check, after weights, activations, CUDA graphs and warmup inside `gpu_memory_utilization`.</p>
+<p class="note">What it does not tell you: it shrinks when capture sizes or warmup grow, so the same card can pass one build and fail another at the same flags</p>
 <h3><code>kv_cache.max_concurrency</code></h3>
 <p><strong>Measured in:</strong> sequences</p>
 <p>How many concurrent sequences the cache holds at the per-request token count the same sentence names.</p>
 <p class="note">What it does not tell you: it divides by that sentence&#x27;s token count, not by your real request size -- at half the length you get roughly twice the concurrency</p>
+<h3><code>kv_cache.needed_gib</code></h3>
+<p><strong>Measured in:</strong> GiB</p>
+<p>What the cache would have to hold to serve one request at the model&#x27;s max seq len, as the refusal line computes it.</p>
+<p class="note">What it does not tell you: it is the length you asked for multiplied by this build&#x27;s per-token cache cost; it does not tell you which of the two moved between two runs</p>
 <h3><code>kv_cache.non_kv_gib</code></h3>
 <p><strong>Measured in:</strong> GiB</p>
 <p>The part of the memory split that is not the KV cache: weights plus the buffers the engine keeps outside it.</p>
@@ -218,6 +226,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> names, token counts, dtypes</p>
 <p>What was served: architecture, max length, supported tasks, and the dtype the weights were cast to. model.cast is the pair `checkpoint dtype -&gt; running dtype`.</p>
 <p class="note">What it does not tell you: architecture is what the config declared; the backend keys are what the build actually ran with for that architecture</p>
+<h3><code>model.max_len_fit</code></h3>
+<p><strong>Measured in:</strong> tokens</p>
+<p>The longest sequence the engine says this card could serve, computed at the same per-token cache cost as the length it just refused.</p>
+<p class="note">What it does not tell you: it assumes one request at max_model_len; with `--max-num-seqs` above one the cache is shared, so the length that fits drops below this estimate</p>
 <h2 id="model_init"><code>model_init</code></h2>
 <p><strong>Measured in:</strong> seconds</p>
 <p>Time spent constructing the nn.Module before weights are read.</p>
