@@ -414,6 +414,27 @@ NOISE = (
     # percentage line is the only one that moves. A `RayWorkerWrapper` prefix hid them from
     # the one-level glob for two releases; the recursive audit found them.
     re.compile(r"\[weight_utils\.py:\d+\] Prefetching "),
+    # vLLM's advice block, which it prints under every CUDA error: what to search for, why the
+    # stacktrace may lie, which env var to set, which build flag to use. Four lines, identical
+    # across every crash paste, and `startup.error` / `cuda.error` already hold the error above
+    # them. Read as findings, a single illegal-memory-access paste contributed twelve lines.
+    re.compile(r"Search for `cuda\w+' in https?://"),
+    re.compile(r"CUDA kernel errors might be asynchronously reported at some other API call"),
+    re.compile(r"For debugging consider passing CUDA_LAUNCH_BLOCKING=1"),
+    re.compile(r"Compile with `?TORCH_USE_CUDA_DSA"),
+    # PyTorch's C++ exception header, which names the throw site and then hands over to a
+    # `what():` line and a native stack: `Exception raised from sendBytes at
+    # /pytorch/torch/csrc/distributed/cNd/Utils.hpp:61 (most recent call first):`.
+    re.compile(r"Exception raised from \w+ at /"),
+    # TileLang's JIT chatter: one line when a kernel starts and one when it finishes. The start
+    # line carries the kernel name (`kernel.tilelang_jit`); the finish line only repeats it.
+    re.compile(r"TileLang completes to compile kernel `\w+`"),
+    # Triton loading one cached cubin per kernel at startup: `[triton] load_binary START: <name>`.
+    re.compile(r"\[triton\] load_binary (?:START|END): "),
+    # The AOT path a compile read back from disk. A cache directory is per-machine (see `Using
+    # cache directory: ` above), so this can never be equal across two boxes and states no
+    # setting; the graph-range load beneath it is read as `compile.cache_load`.
+    re.compile(r"Directly load AOT compilation from path "),
 )
 
 # A line that is nothing but the prefix: `(EngineCore pid=3811)`.

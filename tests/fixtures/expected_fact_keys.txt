@@ -72,6 +72,7 @@ cuda_graph.captures
 cuda_graph.mode
 cuda_graph.pool_gib
 cuda_graph.profiling
+dist.store_error
 engine
 engine.git_sha
 engine.init_s
@@ -171,11 +172,13 @@ gpu.utilization_effective
 gpu.utilization_to_match_kv_cache
 jit.monitor_mode
 jit.warmup_s
+kernel.cuda_error
 kernel.flashinfer_autotune
 kernel.ir_op.fused_add_rms_norm
 kernel.ir_op.gelu_and_mul_sparse
 kernel.ir_op.rms_norm
 kernel.jit_during_inference
+kernel.tilelang_jit
 kernel.triton_disabled
 kv_cache.attention_block_size
 kv_cache.available_gib

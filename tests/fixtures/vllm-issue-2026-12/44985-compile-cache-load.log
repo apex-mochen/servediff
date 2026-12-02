@@ -1,0 +1,2 @@
+(Worker_TP0 pid=2952888) INFO 06-09 01:36:11 [backends.py:292] Directly load the compiled graph(s) for compile range (1, 8192) from the cache, took 6.333 s
+(Worker_TP0 pid=2952888) INFO 06-09 01:36:11 [backends.py:292] Directly load the compiled graph(s) for compile range (8193, 16384) from the cache, took 6.432 s

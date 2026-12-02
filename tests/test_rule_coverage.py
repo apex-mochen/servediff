@@ -73,10 +73,6 @@ SYNTHETIC = {
         "FlashInfer resolved query dtypes: fp16,bf16",
         {"kernel.flashinfer_dtypes": "fp16,bf16"},
     ),
-    173: (
-        "RuntimeError: Worker proc VllmWorker-3.2:3 died unexpectedly",
-        {"startup": "failed (worker died)"},
-    ),
     176: (
         "RuntimeError: Module vllm_flash_attn was found but failed to import",
         {"kernel.module_missing": "vllm_flash_attn"},

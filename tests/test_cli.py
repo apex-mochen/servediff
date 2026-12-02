@@ -4170,6 +4170,38 @@ def test_the_breakable_graph_line_decides_a_hang_and_a_diff_can_show_it(tmp_path
     assert servediff.main(["audit", str(source)]) == 0
 
 
+def test_a_cuda_advice_block_and_a_store_failure_are_not_findings(tmp_path, capsys):
+    """Four kinds of line that the paste survey kept asking a reader to look at.
+
+    vllm#48809: TileLang prints a starting line per fused kernel it JITs, so a first run lists
+    three kernels and every later run lists none — a cache difference, not a capability.
+    vllm#44985: `torch.compile` saying which ranges it read back out of its cache.
+    vllm#51297: a worker's illegal memory access, followed by vLLM's four-line advice block,
+    which is identical under every CUDA error and used to count as four findings.
+    vllm#49101: torch's TCPStore losing the socket to a rank that already died.
+    """
+    fixtures = Path(__file__).parent / "fixtures" / "vllm-issue-2026-12"
+    jit = servediff.parse((fixtures / "48809-tilelang-jit-kernels.log").read_text(encoding="utf-8"))
+    assert jit["facts"]["kernel.tilelang_jit"].values == [
+        "mhc_pre_big_fuse_with_norm_tilelang", "mhc_post_tilelang", "hc_head_fuse_tilelang"]
+    cache = servediff.parse((fixtures / "44985-compile-cache-load.log").read_text(encoding="utf-8"))
+    assert cache["facts"]["compile.cached_range"].values == ["(1, 8192)", "(8193, 16384)"]
+
+    advice = (fixtures / "51297-cuda-advice-block.log").read_text(encoding="utf-8")
+    assert servediff.parse(advice)["facts"]["kernel.cuda_error"].values == [
+        "an illegal memory access was encountered"]
+    counts, samples = servediff_audit.unread_samples(advice)
+    look, _noise = servediff_audit.split(counts, samples)
+    assert sum(look.values()) == 0, look
+
+    store = (fixtures / "49101-torchstore-exception-header.log").read_text(encoding="utf-8")
+    assert servediff.parse(store)["facts"]["dist.store_error"].values == [
+        "recvValue: Connection reset by peer"]
+    counts, samples = servediff_audit.unread_samples(store)
+    look, _noise = servediff_audit.split(counts, samples)
+    assert sum(look.values()) == 0, look
+
+
 def test_kv_offloading_and_a_native_crash_stack_are_read_the_same_way(tmp_path, capsys):
     """Three lines vLLM 0.34 prints when KV leaves the card, and one it prints when it dies.
 

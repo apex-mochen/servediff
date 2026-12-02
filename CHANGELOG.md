@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.4.126
+
+The next 99 lines off the paste survey, and the first tranche that is mostly *facts* rather
+than noise — the survey had been asking readers to look at lines that say something:
+
+```text
+ 17  TileLang begins to compile kernel `mhc_pre_big_fuse_with_norm_tilelang`
+ 17  TileLang completes to compile kernel `…`          (the second half of the same pair)
+  6  Directly load the compiled graph(s) for compile range (1, 8192) from the cache, took 6.333 s
+ 16  Search for `cudaErrorIllegalAddress' … / CUDA kernel errors might be asynchronously … /
+     For debugging consider passing CUDA_LAUNCH_BLOCKING=1 / Compile with `TORCH_USE_CUDA_DSA`
+ 12  Exception raised from sendBytes at /pytorch/torch/csrc/distributed/c10d/Utils.hpp:653 …
+  8  [c10d] recvValue failed on SocketImpl(fd=78, …): Connection reset by peer
+  4  [triton] load_binary START: _zero_kv_blocks_kernel
+```
+
+Two new facts and two new fault readings:
+
+```text
+kernel.tilelang_jit     mhc_pre_big_fuse_with_norm_tilelang, mhc_post_tilelang, hc_head_fuse_tilelang
+compile.cached_range    (1, 8192)          # the load line, from the other end of `Cache the graph …`
+kernel.cuda_error       an illegal memory access was encountered
+dist.store_error        recvValue: Connection reset by peer
+```
+
+TileLang's begin/completion pair is a cache fact: a first run on a box lists three kernels and
+every later run lists none, so this belongs next to `compile.cached_range`, not above it. The
+four-line advice block under a CUDA error is the same on every paste and is now noise; the
+fault line above it is the fact. The same for torch's C++ `Exception raised from …` header,
+which introduces a native stack whose frames were already noise.
+
+| | 0.4.125 | 0.4.126 |
+|---|---|---|
+| lines worth a look | 623 | 524 |
+| distinct shapes | 252 | 228 |
+| lines classified noise | 2 810 | 2 867 |
+
+Verbatim fixtures `48809-…`, `44985-…`, `51297-cuda-advice-block.log`, `49101-…` with a
+provenance file each; 297 tests, 86 logs, 289 fact keys.
+
 ## 0.4.125
 
 The next 130 lines off the queue the last release measured, all of them named by that same

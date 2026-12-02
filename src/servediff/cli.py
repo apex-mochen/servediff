@@ -880,6 +880,30 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # set is smaller than the flags imply (vllm#45447, a CPU-only box).
     (re.compile(r"Triton is installed, but doesn't include CPU backend"),
      lambda m: [("kernel.triton_disabled", "no CPU backend in this build")]),
+    # TileLang's own log prints a line per fused kernel it JITs at startup. A kernel that was
+    # compiled rather than loaded from its cache is startup time, and the set differs between
+    # a first run and every run after it (vllm#46190-style pastes of a fresh box). One value
+    # per kernel, so `diff` names which kernel appeared instead of "compile took longer".
+    (re.compile(r"TileLang begins to compile kernel `(\w+)`"),
+     lambda m: [("kernel.tilelang_jit", m[1])]),
+    # `torch.compile` reading its own caches: the graph range it loaded back. Same fact as the
+    # `Cache the graph … for later use` line above, from the other end of the run, and the
+    # duration is left out because two runs of the same box differ in it.
+    (re.compile(r"Directly load the compiled graph\(s\) for compile range \((\d+), (\d+)\)"
+                r" from the cache, took [\d.]+ s"),
+     lambda m: [("compile.cached_range", f"({m[1]}, {m[2]})")]),
+    # The same CUDA fault in the spelling torch 2.9 uses under a failing worker:
+    # `torch.AcceleratorError: CUDA error: an illegal memory access was encountered`, with
+    # vLLM's four-line advice block underneath it (now noise). One value, no variant name:
+    # the message is the classification.
+    (re.compile(r"torch\.AcceleratorError: CUDA error: (.+)$"),
+     lambda m: [("kernel.cuda_error", m[1].strip())]),
+    # torch's TCPStore failing between ranks, which is how a run whose engine stopped reads at
+    # the end: `[c10d] recvValue failed on SocketImpl(fd=78, addr=[localhost]:39598,
+    # remote=[localhost]:42967): Connection reset by peer`. The reason is the fact ("a peer
+    # died"), the socket numbers are not.
+    (re.compile(r"\[c10d\] (recvValue|sendBytes) failed on SocketImpl\(fd=\d+, addr=[^)]*\): (.+)$"),
+     lambda m: [("dist.store_error", f"{m[1]}: {m[2].strip()}")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

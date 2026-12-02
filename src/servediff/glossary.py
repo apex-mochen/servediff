@@ -310,6 +310,41 @@ GLOSSARY: dict[str, Gloss] = {
         "configuration, decided it, so reading this as a user setting sends the next reader "
         "looking at the wrong place",
     ),
+    "kernel.tilelang_jit": Gloss(
+        "The fused kernels TileLang compiled from source at startup, one value per kernel "
+        "('TileLang begins to compile kernel `mhc_pre_big_fuse_with_norm`').",
+        "kernel names",
+        "the set is a cache fact, not a capability: a first run on a box lists kernels that "
+        "every later run loads from disk, so two runs differing here are the same build with "
+        "a colder cache",
+    ),
+    "kernel.cuda_error": Gloss(
+        "The CUDA fault itself, in either spelling a failing worker prints: 'CUDA error "
+        "(cudaErrorIllegalAddress): …' or 'torch.AcceleratorError: CUDA error: an illegal "
+        "memory access was encountered'.",
+        "an error message",
+        "the advice block beneath it ('Search for `cudaErrorIllegalAddress` …', "
+        "CUDA_LAUNCH_BLOCKING=1, `TORCH_USE_CUDA_DSA`) is the same four lines on every such "
+        "paste and is read as noise, so this line is the only one that says which fault it was",
+    ),
+    "dist.store_error": Gloss(
+        "torch's TCPStore failing between ranks ('recvValue failed on SocketImpl(...): "
+        "Connection reset by peer'), which is what the end of a run reads like after one "
+        "worker died.",
+        "the operation and the reason",
+        "the socket numbers in the line change every run and are dropped; 'Connection reset by "
+        "peer' here is a symptom of another rank exiting, not the cause",
+    ),
+    "compile.cached_range": Gloss(
+        "The compile range torch.compile kept from, or read back out of, its own cache: "
+        "'Cache the graph of compile range (0, 7) for later use' when it wrote one, "
+        "'Directly load the compiled graph(s) for compile range (0, 7) from the cache, took "
+        "0.4 s' when a later run hit it.",
+        "token ranges",
+        "a write and a read mean the same thing for a diff -- this range's graph exists -- so "
+        "the two spellings are one fact; the seconds are left out because two runs of the "
+        "same box differ in them",
+    ),
     "jit": Gloss(
         "JIT behaviour inside the startup window: warmup seconds, and the mode used for "
         "compiles that happen during inference.",
@@ -603,6 +638,7 @@ KNOWN_KEYS = frozenset((
     "cuda_graph.pool_gib",
     "cuda_graph.profiling",
     "engine",
+    "dist.store_error",
     "engine.git_sha",
     "engine.init_s",
     "engine.platform",
@@ -702,10 +738,12 @@ KNOWN_KEYS = frozenset((
     "jit.monitor_mode",
     "jit.warmup_s",
     "kernel.flashinfer_autotune",
+    "kernel.cuda_error",
     "kernel.ir_op.fused_add_rms_norm",
     "kernel.ir_op.gelu_and_mul_sparse",
     "kernel.ir_op.rms_norm",
     "kernel.jit_during_inference",
+    "kernel.tilelang_jit",
     "kernel.triton_disabled",
     "kv_cache.attention_block_size",
     "kv_cache.backend_block_size",

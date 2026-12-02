@@ -1,0 +1,4 @@
+(EngineCore pid=9844) ERROR 07-19 14:32:42 [multiproc_executor.py:284] Worker proc VllmWorker-2 died unexpectedly, shutting down executor.
+[rank3]:[W719 14:32:42.606283671 TCPStore.cpp:125] [c10d] recvValue failed on SocketImpl(fd=78, addr=[localhost]:39598, remote=[localhost]:42967): Connection reset by peer
+Exception raised from recvBytes at /pytorch/torch/csrc/distributed/c10d/Utils.hpp:679 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7f86f0a7405d in /usr/local/lib64/python3.11/site-packages/torch/lib/libc10.so)
