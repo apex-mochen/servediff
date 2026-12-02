@@ -146,6 +146,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <th>0.4.125</th>
 <th>0.4.126</th>
 <th>0.4.127</th>
+<th>0.4.128</th>
 </tr>
 </thead>
 <tbody>
@@ -156,7 +157,8 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>753</td>
 <td>623</td>
 <td>524</td>
-<td><strong>402</strong></td>
+<td>402</td>
+<td><strong>324</strong></td>
 </tr>
 <tr>
 <td>distinct shapes</td>
@@ -165,7 +167,8 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>284</td>
 <td>252</td>
 <td>228</td>
-<td><strong>214</strong></td>
+<td>214</td>
+<td><strong>200</strong></td>
 </tr>
 <tr>
 <td>lines classified noise</td>
@@ -175,6 +178,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>2 810</td>
 <td>2 867</td>
 <td>2 911</td>
+<td>2 932</td>
 </tr>
 </tbody>
 </table>
@@ -205,6 +209,13 @@ watchdog, vllm#46509), the custom-all-reduce spelling of <code>kernel.cuda_error
 (vllm#57423). Four blocks of warmup progress became noise: <code>[AutoTuner]: Tuning … N%|</code>,
 <code>Autotuning process ends</code>, <code>Compile and warming up model for size N</code>, <code>Warming up DeepSeek V4
 sparse MLA attention for mixed tokens=N</code>.</p>
+<p>0.4.128 read the Ascend <em>device's</em> half of vllm#70943: the seven serial-numbered notify waits
+are one <code>hccl.device_error</code> value with the deadline (<code>notify wait timeout 204s (chip 3 die 0)</code>)
+and the host-side <code>hccl.notify_wait</code> names the peer and the reduce-scatter tag. The same tranche
+took Mooncake's registration failure to <code>transfer.register_error</code> (which ranks never joined),
+the V2 runner's dropped request parameter to <code>serving.ignored_param</code>, custom all-reduce's
+<code>0 cuda graph addresses</code> and the connector base class. Noise: a Hugging Face class rename, the
+pin-buffer warmup triple, and the "Error task reported by the device stream" header.</p>
 <p>Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is <code>audit.unread_samples()</code> then <code>audit.split()</code> — note that <code>unread()</code> alone returns
 <em>all</em> unread lines, noise included, which is how I first reported 2 101 for a set that was

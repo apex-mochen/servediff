@@ -187,6 +187,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> an error message</p>
 <p>The CUDA fault itself, in either spelling a failing worker prints: &#x27;CUDA error (cudaErrorIllegalAddress): …&#x27; or &#x27;torch.AcceleratorError: CUDA error: an illegal memory access was encountered&#x27;.</p>
 <p class="note">What it does not tell you: the advice block beneath it (&#x27;Search for `cudaErrorIllegalAddress` …&#x27;, CUDA_LAUNCH_BLOCKING=1, `TORCH_USE_CUDA_DSA`) is the same four lines on every such paste and is read as noise, so this line is the only one that says which fault it was</p>
+<h3><code>kernel.custom_allreduce_graphs</code></h3>
+<p><strong>Measured in:</strong> a count</p>
+<p>How many captured CUDA graph addresses the custom all-reduce registered at startup (`Registering 0 cuda graph addresses`), once per worker.</p>
+<p class="note">What it does not tell you: 0 is an answer, not a missing line: with no captured graph the decode step takes the un-captured all-reduce path, which is a different latency profile</p>
 <h3><code>kernel.tilelang_jit</code></h3>
 <p><strong>Measured in:</strong> kernel names</p>
 <p>The fused kernels TileLang compiled from source at startup, one value per kernel (&#x27;TileLang begins to compile kernel `mhc_pre_big_fuse_with_norm`&#x27;).</p>
@@ -319,6 +323,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a label</p>
 <p>How the served endpoint formats content (chat template content format).</p>
 <p class="note">What it does not tell you: it changes what the model receives for multimodal inputs, and no sampling flag records it</p>
+<h3><code>serving.ignored_param</code></h3>
+<p><strong>Measured in:</strong> a parameter name and the runner that ignores it</p>
+<p>A request parameter the running model runner does not implement, in the line that also names the flag which would bring back one that does (`Model Runner V2 does not yet support the thinking_token_budget request parameter`).</p>
+<p class="note">What it does not tell you: the request still succeeds -- the parameter is accepted and silently dropped, so a client&#x27;s token budget does nothing; the flag named is a config change, not a fix</p>
 <h2 id="shm"><code>shm</code></h2>
 <p><strong>Measured in:</strong> stalls (a count) and shm.broadcast_wait_s (the seconds those lines printed)</p>
 <p>How long startup spent waiting for a free shared-memory broadcast block. Each line is one interval in which the engine found no block, so a count above zero is a worker not keeping up rather than a setting that is wrong.</p>
@@ -355,10 +363,18 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a connector class name</p>
 <p>The KV connector the engine instantiated (`Creating v1 connector with name: OffloadingConnector`); with `transfer.offloading_spec` it says KV was moved out of GPU memory rather than only shared between workers.</p>
 <p class="note">What it does not tell you: a connector that loads is not a connector that was used: the line proves the engine built it, and offloading changes both memory and latency, so a run with it is not comparable on tokens or TPS to one without</p>
+<h3><code>transfer.kv_connector</code></h3>
+<p><strong>Measured in:</strong> a base class name</p>
+<p>The KV-transfer base class the engine built (`Initializing KVConnectorBase_V1. This API is experimental and subject to change`) — the line where vLLM itself calls the API unstable, so it is worth keeping in a diff.</p>
+<p class="note">What it does not tell you: the base class is not the connector: naming a base says which API generation the code path uses, while the connector name says what runs on top of it</p>
 <h3><code>transfer.offloading_spec</code></h3>
 <p><strong>Measured in:</strong> a spec class name</p>
 <p>The offloading implementation behind that connector (`Creating offloading spec with name: CPUOffloadingSpec`) — CPU host memory in vLLM 0.34, rather than a disk tier.</p>
 <p class="note">What it does not tell you: the spec does not say how much was offloaded: the amount is in the memory split, and reading this line as &#x27;KV is on CPU now&#x27; overstates it</p>
+<h3><code>transfer.register_error</code></h3>
+<p><strong>Measured in:</strong> the ranks that failed</p>
+<p>A prefill worker that could not register itself with Mooncake&#x27;s bootstrap server (`Error registering engine_id=&#x27;…&#x27; dp_rank=0 tp_rank=1 pp_rank=1 addr=&#x27;tcp://…&#x27; with bootstrap server:`), printed once per rank that tries.</p>
+<p class="note">What it does not tell you: the line ends at the colon -- the reason is on the next line, and a paste that stops there cannot say whether the store refused or the network did; what it does say is which ranks never joined</p>
 <h3><code>transfer.use_mla</code></h3>
 <p><strong>Measured in:</strong> True or False</p>
 <p>What Mooncake&#x27;s connector registers a KV cache as: `use_mla: True` when the cache is the MLA (compressed latent) form, `False` for separate K/V.</p>
