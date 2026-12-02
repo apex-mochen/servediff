@@ -2015,6 +2015,40 @@ def test_a_worker_that_died_before_the_waits_is_named_as_the_reason():
     assert not [n for n in servediff.stall_notes(waited_only) if "worker died" in n]
 
 
+def test_a_worker_oom_keeps_the_numbers_and_drops_the_death_marker():
+    # The death line says only "an exception"; the next line says which one and with what
+    # numbers. A TP=8 report from a real issue prints exactly this pair, and the whole value
+    # of the second line is its tail -- the card, the request, the bytes free -- so it is kept
+    # as the fact and the marker is dropped rather than shown beside it as a second failure.
+    log = (
+        "(Worker_TP7 pid=965) ERROR 12-02 13:01:00 [multiproc_executor.py:1063] "
+        "WorkerProc hit an exception.\n"
+        "Traceback (most recent call last):\n"
+        '  File "/usr/local/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", '
+        "line 212, in init_device\n"
+        "MemoryError: CUDA out of memory. Tried to allocate 1.80 GiB. GPU 7 has a total "
+        "capacity of 94.97 GiB of which 1.05 GiB is free.\n"
+    )
+    f = servediff.parse(log)["facts"]
+    assert f["startup.error"].values == [
+        "MemoryError: CUDA out of memory. Tried to allocate 1.80 GiB. GPU 7 has a total "
+        "capacity of 94.97 GiB of which 1.05 GiB is free."]
+    assert f["startup.error"].evidence[0][0] == 4
+    assert f["torch.oom_device"].value == 7
+    assert f["torch.oom_requested_mib"].value == 1843.2
+    # The message says GiB here, the older wording says MiB; both are counted in MiB.
+    assert f["torch.oom_free_mib"].value == 1075.2
+    assert f["torch.oom_total_gib"].value == 94.97
+    # A file that stops at the death line keeps the marker: there is nothing better to say.
+    marker_only = (
+        "(Worker_TP7 pid=965) ERROR 12-02 13:01:00 [multiproc_executor.py:1063] "
+        "WorkerProc hit an exception.\n"
+    )
+    f = servediff.parse(marker_only)["facts"]
+    assert f["startup.error"].value == "WorkerProc hit an exception (see worker stack)"
+    assert f["startup"].value == "failed"
+
+
 def test_the_tp8_report_log_leaves_nothing_unread_because_these_facts_are_read():    # Every line below is a shape the audit named as "no rule reads them" on a real
     # vLLM 0.23.1 TP=8 startup log. They are the configuration that made that run
     # different, so each one has to become a fact rather than stay in a list of

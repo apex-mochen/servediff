@@ -92,6 +92,12 @@ _STAGING_ALLOC = re.compile(r"StagingBuffer allocated: ([\d.]+) MB on cuda:(\d+)
 # One line says the engine waited another interval for a free shared-memory broadcast
 # block; the useful number is how many intervals and how long that added up to.
 _SHM_STALL = re.compile(r"No available shared memory broadcast block found in (\d+) seconds")
+# The death lines that name a worker dying without naming why: their text points at a stack
+# that the same file may or may not carry further down.
+_GENERIC_WORKER_ERROR = {
+    "WorkerProc hit an exception (see worker stack)",
+    "Exception: WorkerProc initialization failed (see worker stack)",
+}
 
 
 LINE_RULES: list[tuple[re.Pattern, callable]] = [
@@ -708,17 +714,21 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # The older wording names the same four numbers plus the process that is holding the card.
     # That holder is the answer to "VRAM is enough, why does it die": on this A100 another
     # process holds 94.41 of 95.00 GiB, and vLLM asked for 768 MiB of the remaining 600.
-    (re.compile(r"OutOfMemoryError: CUDA out of memory\. Tried to allocate ([\d.]+) (MiB|GiB)\. "
-                r"GPU (\d+) has a total capacity of ([\d.]+) GiB of which ([\d.]+) MiB is free\. "
-                r"Process (\d+) has ([\d.]+) GiB memory in use"),
+    # `MemoryError:` is the class a vLLM worker raises when the worker itself dies allocating,
+    # and it prints the same sentence without the holder clause (the dead worker is not going
+    # to report on other processes). One rule for both spellings, with the holder optional.
+    (re.compile(r"(?:torch\.)?(?:OutOfMemoryError|MemoryError): CUDA out of memory\. "
+                r"Tried to allocate ([\d.]+) (MiB|GiB)\. "
+                r"GPU (\d+) has a total capacity of ([\d.]+) GiB of which ([\d.]+) (MiB|GiB) is free"
+                r"(?:\. Process (\d+) has ([\d.]+) GiB memory in use)?"),
      lambda m: [("torch.oom_device", int(m[3])),
                 ("torch.oom_requested_mib",
                  round(float(m[1]) * (1024 if m[2] == "GiB" else 1), 2)),
-                ("torch.oom_free_mib", float(m[5])),
-                ("torch.oom_total_gib", float(m[4])),
+                ("torch.oom_free_mib", round(float(m[5]) * (1024 if m[6] == "GiB" else 1), 2)),
+                ("torch.oom_total_gib", float(m[4]))]
                 # The pid is left out on purpose: it differs every run and would show up in
                 # every diff. The size the other process holds is the number that matters.
-                ("torch.oom_holder_gib", float(m[7]))]),
+                + ([("torch.oom_holder_gib", float(m[8]))] if m[8] else [])),
     # A Triton kernel compiled *during inference* rather than during warmup: the request pays
     # the compile, and the 60-second broadcast wait that follows starts at that same second.
     # vllm#45198 is this shape and the reporter's own fix was `--disable-custom-all-reduce`.
@@ -745,7 +755,11 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
      lambda m: [("gpu.compute_capability", m[2])]),
     # Exception classes arrive fully qualified in some versions
     # (`vllm.v1.engine.exceptions.EngineDeadError: …`), so the type may be mid-line.
-    (re.compile(r"((?:RuntimeError|ValueError|IndexError|torch\.OutOfMemoryError|AssertionError|AttributeError|KeyError|TypeError|EngineDeadError): .+)$"),
+    # `MemoryError` is the class vLLM actually raises when a worker cannot allocate: its
+    # message carries the request, the card and the free bytes in one line, which is the
+    # whole reason that line is kept rather than summarised.
+    (re.compile(r"((?:RuntimeError|ValueError|IndexError|torch\.OutOfMemoryError|MemoryError|"
+                r"AssertionError|AttributeError|KeyError|TypeError|EngineDeadError): .+)$"),
      lambda m: [("startup.error", m[1].strip())]),
     # A crash dumps the whole VllmConfig the failed run was using. It is the only place
     # those values appear: `args` lists only the non-defaults, and the process died before
@@ -1136,6 +1150,18 @@ def parse(text: str) -> dict:
                         else:
                             put("startup", "failed", lineno, line)
                     put(key, value, lineno, line)
+
+    # Two lines can name the same death: the worker's own line says only "an exception" and
+    # points elsewhere, and the exception's line says which one it was. Keeping both makes the
+    # table read as two failures and lets a diff report a value that adds nothing; the concrete
+    # line is the one a reader can act on, so it is the one that stays.
+    error = facts.get("startup.error")
+    if error is not None and len(error.values) > 1:
+        kept = [(v, e) for v, e in zip(error.values, error.evidence)
+                if v not in _GENERIC_WORKER_ERROR]
+        if kept and len(kept) < len(error.values):
+            error.values = [v for v, _ in kept]
+            error.evidence = [e for _, e in kept]
 
     staging = []
     stalls: list[tuple[int, int, str]] = []
