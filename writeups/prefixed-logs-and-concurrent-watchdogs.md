@@ -109,16 +109,16 @@ four-space paste or a `--prefix` puts a tag where the anchor expects a column, a
 stops matching.
 
 Measured on this repository's own corpus, with the tag put in front of every line of every
-fixture:
+fixture — the command is in the repository, so the four numbers below are a run, not a
+recollection:
 
 ```
-0.4.117: files losing keys under a prefix: 38
-0.4.118 tree: files losing keys under a prefix: 0
-0.4.117 lost keys total: 712
-0.4.117 files losing every key: 20
+$ python tools/prefix_audit.py --tag "(APIServer pid=263) " --old ...\sd117\Scripts\python.exe
+old  (APIServer pid=263)  -> 75 file(s): 38 lose facts, 18 parse empty, 712 keys lost, 0 unreadable
+tree (APIServer pid=263)  -> 75 file(s): 0 lose facts, 0 parse empty, 0 keys lost, 0 unreadable
 ```
 
-**Twenty of seventy-three** readable files parsed to *nothing* — not a worse reading, an
+**Eighteen of seventy-five** readable files parsed to *nothing* — not a worse reading, an
 empty one. An empty `show` on a log full of facts is the failure mode that makes a tool
 look wrong rather than incomplete, and it is the one that a user never reports: they stop
 using it instead.
@@ -132,9 +132,9 @@ survives while the number keeps its `line N`.
 
 The tag is stripped after the ANSI escapes and **before** the bracketed timestamp, because a
 line that begins `[2026-11-30 09:04:50]` and a line that begins `(APIServer pid=263) [2026-…]`
-would otherwise take two different paths through the parser. Measured on the corpus: 71 of
-73 files were handled by the tag pass alone; putting it ahead of the timestamp pass made it
-73 of 73. One order is not a preference, it is a count.
+would otherwise take two different paths through the parser. Measured when the corpus held
+73 fixtures: 71 of them were handled by the tag pass alone; putting it ahead of the timestamp
+pass made it 73 of 73. One order is not a preference, it is a count.
 
 ## What it does not tell you
 
