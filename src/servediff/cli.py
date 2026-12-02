@@ -1877,17 +1877,10 @@ def _raw(value) -> str:
     return json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
 
 
-def _row_cells(row: dict) -> tuple[str, str]:
-    """Two terminal cells a reader can tell apart.
-
-    A 40-column cell is what keeps a diff readable until two values differ only past that
-    column: the row then says `changed` above two identical-looking strings, which is the
-    one thing this tool exists to prevent. When the cut hides where they differ, both
-    cells widen to just past that character instead of going full width.
-    """
-    base, cand = _raw(row["baseline"]), _raw(row["candidate"])
-    sb, sc = _short(base, 40), _short(cand, 40)
-    if row["status"] == "same" or sb != sc:
+def _paired_cells(base: str, cand: str, status: str, width: int) -> tuple[str, str]:
+    """Two cells cut to `width`, widened when the cut would hide where they differ."""
+    sb, sc = _short(base, width), _short(cand, width)
+    if status == "same" or sb != sc:
         return sb, sc
     common = 0
     for a, b in zip(base, cand):
@@ -1896,6 +1889,17 @@ def _row_cells(row: dict) -> tuple[str, str]:
         common += 1
     width = min(max(len(base), len(cand)), common + 14)
     return _short(base, width), _short(cand, width)
+
+
+def _row_cells(row: dict) -> tuple[str, str]:
+    """Two terminal cells a reader can tell apart.
+
+    A 40-column cell is what keeps a diff readable until two values differ only past that
+    column: the row then says `changed` above two identical-looking strings, which is the
+    one thing this tool exists to prevent. When the cut hides where they differ, both
+    cells widen to just past that character instead of going full width.
+    """
+    return _paired_cells(_raw(row["baseline"]), _raw(row["candidate"]), row["status"], 40)
 
 
 def _render_show_markdown(*, label: str, engine: str, facts: dict, notes: list[str],
@@ -1988,8 +1992,9 @@ def _render_markdown(*, path_a: str, path_b: str, engine_a, engine_b,
         lines.append("")
     lines += ["| Fact | Baseline | Candidate | Status |", "|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| `{r['key']}` | {_md_cell(r['baseline'])} | "
-                     f"{_md_cell(r['candidate'])} | {r['status']}"
+        mb, mc = _paired_cells(_raw(r['baseline']), _raw(r['candidate']), r['status'], 80)
+        lines.append(f"| `{r['key']}` | {_md_cell(mb)} | "
+                     f"{_md_cell(mc)} | {r['status']}"
                      f"{' ' + r['delta'] if r.get('delta') else ''} |")
     lines.append("")
     lines += _why_markdown(why or {}, why_omitted)

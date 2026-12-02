@@ -1323,6 +1323,20 @@ def test_markdown_report_contains_table_evidence_and_failure_warning(tmp_path, c
     assert "UVA is not available" in out  # quoted evidence line
 
 
+def test_markdown_cells_widen_past_the_cut_when_the_difference_sits_at_the_end():
+    # A pasted report gets the same guard as the terminal: cutting a 500-character OOM line
+    # to 80 columns is what makes the table readable, but if the two values only diverge
+    # after column 80 the row would claim `changed` above two identical strings.
+    from servediff.cli import _paired_cells
+    head = "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 768.00 MiB. " + "x" * 20
+    base = head + " GPU 3 ... 600.06 MiB is free"
+    cand = head + " GPU 1 ... 16240.64 MiB is free"
+    mb, mc = _paired_cells(base, cand, "changed", 80)
+    assert mb != mc
+    assert mb == base[:len(mb) - 3] + "..."   # widened only as far as the difference
+    assert len(mb) > 80 and len(mb) < len(base)
+
+
 def test_capture_tees_output_and_writes_env_snapshot(tmp_path):
     log = tmp_path / "run.log"
     code = "import sys; print('hello-from-server'); print('err-line', file=sys.stderr)"

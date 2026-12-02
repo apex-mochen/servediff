@@ -122,7 +122,7 @@ carried them. `--skip-absent` keeps the report to rows both logs actually printe
 ```text
 | Fact | Baseline | Candidate | Status |
 |---|---|---|---|
-| `startup.error` | torch.OutOfMemoryError: … 768.00 MiB. GPU 3 … 600.06 MiB is free. Process 3617065 has 94.41 GiB … | MemoryError: … Tried to allocate 17.49 GiB. | changed |
+| `startup.error` | torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 768.00 MiB. GPU... | MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB. | changed |
 | `torch.oom_device` | 3 | 1 | changed -66.7% |
 | `torch.oom_free_mib` | 600.06 | 16240.64 | changed +2606.5% |
 | `torch.oom_requested_mib` | 768.0 | 17909.76 | changed +2232.0% |
@@ -134,7 +134,9 @@ carried them. `--skip-absent` keeps the report to rows both logs actually printe
 Eighteen more rows are listed but not compared, because the excerpt never printed the args, the
 engine version or the rank lines; the report says how many it hid rather than letting a
 one-sided row read as a change. `torch.oom_holder_gib` is among them, and that is the point: the
-holder only exists in the wording that names another process.
+holder only exists in the wording that names another process. The five-hundred-character error
+line is cut at 80 columns for the same reason the table is readable at all; when two values only
+diverge past the cut, both cells widen to just past the character that differs.
 
 ## Finding the holder
 
