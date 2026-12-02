@@ -45,6 +45,51 @@ So "the card has free memory" and "the allocator can allocate" are different sta
 the second one decides whether vLLM starts. Raising `--gpu-memory-utilization` cannot help a card
 that is already shared, and it is the only thing that helps a pool that is full.
 
+## Wording 3 — the card is not shared, the *segments* are
+
+Newer torch prints this message over two lines instead of one:
+
+```
+MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB.
+GPU 1 has a total capacity of 178.35 GiB of which 15.86 GiB is free.
+137.61 GiB is allocated by PyTorch, with 2.71 GiB allocated in private pools
+(e.g., CUDA Graphs), and 19.05 GiB is reserved by PyTorch but unallocated.
+```
+
+| number | value | what it means |
+|---|---|---|
+| total capacity | 178.35 GiB | the card |
+| allocated by PyTorch | 137.61 GiB | tensors that exist right now |
+| reserved but unallocated | 19.05 GiB | segments the caching allocator is holding for later |
+| free at that instant | 15.86 GiB | neither allocated nor reserved |
+| vLLM asked for | 17.49 GiB | more than what is free |
+
+Nobody else is on the card: the holder line is absent. 137.61 + 19.05 + 15.86 ≈ 172.5 of 178.35,
+and the request is larger than the free remainder, so the allocator would have to split a reserved
+segment — which is exactly what it refuses to do when the segment layout is bad. The reporter of
+[#60471](https://github.com/vllm-project/vllm/issues/60471) lowered `--gpu-memory-utilization` to
+0.88 and still died; `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` passed. That is a
+fragmentation answer, and it is only reachable by reading the reserved number, not by reading
+"free" alone.
+
+Read together:
+
+```
+$ servediff show 60471-flashinfer-workspace-oom.log
+startup                          failed                                                       line 1
+startup.error                    MemoryError: CUDA out of memory. Tried to allocate 17.49 ... line 1
+torch.oom_device                 1                                                            line 2
+torch.oom_free_mib               16240.64                                                     line 2
+torch.oom_requested_mib          17909.76                                                     line 1
+torch.oom_total_gib              178.35                                                       line 2
+```
+
+The request is on one line and the card on the next, so the tool joins them: a rule bound to a
+single physical line reads the request and never the card. The shipped 0.4.117 read **nothing** in
+this file — `show` answered `no vLLM or SGLang configuration lines recognised`, `audit` counted two
+unread shapes — which is why the two-line form was added; the output above is from a wheel built
+off `main` on 2026-12-03 (0.4.118, the release after 0.4.117).
+
 ## Telling them apart in one command
 
 ```
