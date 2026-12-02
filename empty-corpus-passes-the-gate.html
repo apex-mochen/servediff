@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A gate that measured zero logs and reported green</title>
-<meta name="description" content="servediff audit &lt;dir&gt; --max-shapes 0 is the shape a CI gate takes: any line the parser cannot read is a shape worth a look, and zero is the only acceptable number. Point it at a directory that holds no logs at all and, u">
+<meta name="description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <link rel="canonical" href="https://apex-mochen.github.io/servediff/empty-corpus-passes-the-gate.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="servediff notes">
 <meta property="og:title" content="A gate that measured zero logs and reported green">
-<meta property="og:description" content="servediff audit &lt;dir&gt; --max-shapes 0 is the shape a CI gate takes: any line the parser cannot read is a shape worth a look, and zero is the only acceptable number. Point it at a directory that holds no logs at all and, u">
+<meta property="og:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <meta property="og:url" content="https://apex-mochen.github.io/servediff/empty-corpus-passes-the-gate.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="A gate that measured zero logs and reported green">
-<meta name="twitter:description" content="servediff audit &lt;dir&gt; --max-shapes 0 is the shape a CI gate takes: any line the parser cannot read is a shape worth a look, and zero is the only acceptable number. Point it at a directory that holds no logs at all and, u">
+<meta name="twitter:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <style>
 :root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
 body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
@@ -38,6 +38,9 @@ ul.index li { margin:.5rem 0; }
 <body>
 <nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
 <h1>A gate that measured zero logs and reported green</h1>
+<blockquote>
+<p>From the tool: <code>pip install servediff</code> — then <code>servediff show run.log</code> answers the same question about your log, with line numbers.</p>
+</blockquote>
 <p><code>servediff audit &lt;dir&gt; --max-shapes 0</code> is the shape a CI gate takes: any line the parser cannot
 read is a shape worth a look, and zero is the only acceptable number. Point it at a directory
 that holds no logs at all and, until 0.4.111, this is the whole exchange:</p>

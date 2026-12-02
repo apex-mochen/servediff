@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CUDA out of memory on a card that looks free: read which &quot;free&quot; the line means</title>
-<meta name="description" content="You sized the model against nvidia-smi, the card showed plenty free, and vLLM died with torch.OutOfMemoryError. A minute later nvidia-smi looks free again, so the obvious conclusion is that vLLM is misreading the card. I">
+<meta name="description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <link rel="canonical" href="https://apex-mochen.github.io/servediff/cuda-oom-holder.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="servediff notes">
 <meta property="og:title" content="CUDA out of memory on a card that looks free: read which &quot;free&quot; the line means">
-<meta property="og:description" content="You sized the model against nvidia-smi, the card showed plenty free, and vLLM died with torch.OutOfMemoryError. A minute later nvidia-smi looks free again, so the obvious conclusion is that vLLM is misreading the card. I">
+<meta property="og:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <meta property="og:url" content="https://apex-mochen.github.io/servediff/cuda-oom-holder.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="CUDA out of memory on a card that looks free: read which &quot;free&quot; the line means">
-<meta name="twitter:description" content="You sized the model against nvidia-smi, the card showed plenty free, and vLLM died with torch.OutOfMemoryError. A minute later nvidia-smi looks free again, so the obvious conclusion is that vLLM is misreading the card. I">
+<meta name="twitter:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <style>
 :root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
 body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
@@ -38,6 +38,9 @@ ul.index li { margin:.5rem 0; }
 <body>
 <nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
 <h1><code>CUDA out of memory</code> on a card that looks free: read which "free" the line means</h1>
+<blockquote>
+<p>From the tool: <code>pip install servediff</code> — then <code>servediff show run.log</code> answers the same question about your log, with line numbers.</p>
+</blockquote>
 <p>You sized the model against <code>nvidia-smi</code>, the card showed plenty free, and vLLM died with
 <code>torch.OutOfMemoryError</code>. A minute later <code>nvidia-smi</code> looks free again, so the obvious conclusion is
 that vLLM is misreading the card. It is not. The failure line carries three numbers, and the

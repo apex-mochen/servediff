@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One file out of four: servediff audit &lt;dir&gt; on a corpus rotated the way logrotate does it</title>
-<meta name="description" content="servediff audit &lt;dir&gt; is the command that answers &quot;is my parser behind this corpus of logs&quot;. Its scope is therefore part of its answer. Until 0.4.109 the scope was two suffixes — .log and .log.gz — and logrotate&#x27;s defaul">
+<meta name="description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <link rel="canonical" href="https://apex-mochen.github.io/servediff/one-file-out-of-four.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="servediff notes">
 <meta property="og:title" content="One file out of four: servediff audit &lt;dir&gt; on a corpus rotated the way logrotate does it">
-<meta property="og:description" content="servediff audit &lt;dir&gt; is the command that answers &quot;is my parser behind this corpus of logs&quot;. Its scope is therefore part of its answer. Until 0.4.109 the scope was two suffixes — .log and .log.gz — and logrotate&#x27;s defaul">
+<meta property="og:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <meta property="og:url" content="https://apex-mochen.github.io/servediff/one-file-out-of-four.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="One file out of four: servediff audit &lt;dir&gt; on a corpus rotated the way logrotate does it">
-<meta name="twitter:description" content="servediff audit &lt;dir&gt; is the command that answers &quot;is my parser behind this corpus of logs&quot;. Its scope is therefore part of its answer. Until 0.4.109 the scope was two suffixes — .log and .log.gz — and logrotate&#x27;s defaul">
+<meta name="twitter:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <style>
 :root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
 body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
@@ -38,6 +38,9 @@ ul.index li { margin:.5rem 0; }
 <body>
 <nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
 <h1>One file out of four: <code>servediff audit &lt;dir&gt;</code> on a corpus rotated the way logrotate does it</h1>
+<blockquote>
+<p>From the tool: <code>pip install servediff</code> — then <code>servediff show run.log</code> answers the same question about your log, with line numbers.</p>
+</blockquote>
 <p><code>servediff audit &lt;dir&gt;</code> is the command that answers "is my parser behind this corpus of logs".
 Its scope is therefore part of its answer. Until 0.4.109 the scope was two suffixes —
 <code>*.log</code> and <code>*.log.gz</code> — and logrotate's default layout is neither of those:</p>
