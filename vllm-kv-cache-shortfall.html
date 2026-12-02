@@ -92,8 +92,9 @@ where the last one did".</p>
 <h2>Where to look next</h2>
 <ul>
 <li><code>servediff explain kv_cache.available_gib</code> and <code>… needed_gib</code> say what each side means and
-  what it cannot answer; <code>model.max_len_fit</code> is the length at the concurrency the message
-  assumes, not at your <code>--max-num-seqs</code>.</li>
+  what it cannot answer — in 0.4.117 both fall back to the <code>kv_cache</code> family page; the per-key
+  entries ship with the next release. <code>model.max_len_fit</code> is the length at the concurrency the
+  message assumes, not at your <code>--max-num-seqs</code>.</li>
 <li>If you have two failing runs — say one before a fix and one after — <code>servediff diff a.log
   b.log</code> puts <code>available_gib</code>, <code>needed_gib</code> and <code>max_len_fit</code> in one table and marks the ones
   that moved, so "the fix bought 0.2 GiB" is a row, not an impression.</li>
