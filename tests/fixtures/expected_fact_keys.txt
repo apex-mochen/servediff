@@ -176,6 +176,7 @@ kernel.ir_op.fused_add_rms_norm
 kernel.ir_op.gelu_and_mul_sparse
 kernel.ir_op.rms_norm
 kernel.jit_during_inference
+kernel.triton_disabled
 kv_cache.attention_block_size
 kv_cache.available_gib
 kv_cache.backend_block_size
@@ -264,12 +265,15 @@ torch.oom_free_mib
 torch.oom_holder_gib
 torch.oom_requested_mib
 torch.oom_total_gib
+transfer.connector
 transfer.custom_mem_pool
 transfer.nixl_backend
+transfer.offloading_spec
 transfer.staging_buffer_mib
 transfer.staging_buffers
 transfer.staging_method
 transfer.staging_total_mib
+transfer.use_mla
 triton.drivers
 uva_buffers
 weights.available_ram_gib

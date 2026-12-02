@@ -106,6 +106,12 @@ NOISE = (
     re.compile(r"^Traceback \(most recent call last\)"),
     re.compile(r'^\s*File "[^"]*", line \d+'),
     re.compile(r"^\s*[\^~]{3,}\s*$"),
+    # The same caret line when the paste kept one caret instead of a run of them.
+    re.compile(r"^\^$"),
+    # A native backtrace from a crash dump (crashpad, torch's fault handler):
+    # `frame #1: <unknown function> + 0x6a91532 (0x7f87… in /usr/local/lib64/…/libtorch_cpu.so)`.
+    # A process that dies prints a hundred of these; none of them is a setting (vllm#49101).
+    re.compile(r"^frame #\d+: "),
     re.compile(r"^During handling of the above exception|^Process \w+:|^Call stack:"),
     # The source lines a traceback echoes; each is part of a call, not a setting.
     re.compile(r"^\s*(self\.|return |raise |yield |assert |del |super\(\)|with |async with"

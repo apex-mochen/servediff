@@ -4170,6 +4170,44 @@ def test_the_breakable_graph_line_decides_a_hang_and_a_diff_can_show_it(tmp_path
     assert servediff.main(["audit", str(source)]) == 0
 
 
+def test_kv_offloading_and_a_native_crash_stack_are_read_the_same_way(tmp_path, capsys):
+    """Three lines vLLM 0.34 prints when KV leaves the card, and one it prints when it dies.
+
+    vllm#46933: `Creating offloading spec with name: CPUOffloadingSpec` and `Creating v1
+    connector with name: OffloadingConnector` — KV offloading changes memory and latency, so
+    two runs can agree on every kv_cache row and differ here. vllm#55114: Mooncake's
+    `Registering KV_Caches. use_mla: True` is the only line naming the transfer format.
+    vllm#45447: `Triton is installed, but doesn't include CPU backend` is a reason the kernel
+    set shrank, next to the 0-drivers line that already produced triton.drivers.
+    vllm#49101: a crash dump's `frame #1: <unknown function> + 0x…` lines are a native stack —
+    104 of the 753 worth-a-look lines came from them.
+    """
+    fixtures = Path(__file__).parent / "fixtures" / "vllm-issue-2026-12"
+    offload = servediff.parse((fixtures / "46933-cpu-kv-offloading-connector.log").read_text(
+        encoding="utf-8"))
+    assert offload["facts"]["transfer.connector"].value == "OffloadingConnector"
+    assert offload["facts"]["transfer.offloading_spec"].value == "CPUOffloadingSpec"
+    mooncake = servediff.parse((fixtures / "55114-mooncake-use-mla.log").read_text(
+        encoding="utf-8"))
+    assert mooncake["facts"]["transfer.use_mla"].value == "True"
+    triton = servediff.parse((fixtures / "45447-triton-no-cpu-backend.log").read_text(
+        encoding="utf-8"))
+    assert triton["facts"]["kernel.triton_disabled"].value == "no CPU backend in this build"
+    assert triton["facts"]["triton.drivers"].value == "0 active (Triton disabled)"
+
+    crash = (fixtures / "49101-native-crash-frames.log")
+    if crash.exists():  # a fact-less paste cannot be a fixture; the corpus gate forbids one
+        raise AssertionError("the crash-frame sample must be inline, not a fixture")
+    text = "\n".join([
+        'frame #1: <unknown function> + 0x6a91532 (0x7f87… in /usr/local/lib64/python3.11/'
+        'site-packages/torch/lib/libtorch_cpu.so)',
+        "      ^",
+    ]) + "\n"
+    counts, samples = servediff_audit.unread_samples(text)
+    look, noise = servediff_audit.split(counts, samples)
+    assert sum(look.values()) == 0, look
+
+
 def test_a_container_timestamp_does_not_turn_traceback_frames_into_findings(tmp_path, capsys):
     """A paste collected by a runtime starts `2026-08-05T18:07:02.262698603Z (Worker_TP2 …)`.
 

@@ -100,16 +100,23 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 
 ## Where it landed
 
-| | 0.4.122 | 0.4.123 | 0.4.124 |
-|---|---|---|---|
-| lines worth a look | 1 077 | 1 053 | **753** |
-| distinct shapes | 351 | — | **284** |
-| lines classified noise | 2 401 | 2 401 | 2 701 |
+| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 |
+|---|---|---|---|---|
+| lines worth a look | 1 077 | 1 053 | 753 | **623** |
+| distinct shapes | 351 | — | 284 | **252** |
+| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 |
 
-The remaining 753 are what the sample really contains. A keyword sweep over them — not a claim
-about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and 390 in
-neither bucket. That number is the useful one: it is the size of the queue, measured on the logs
-people actually paste, instead of guessed.
+The remaining 623 are what the sample really contains. A keyword sweep over them — not a claim
+about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and the
+rest in neither bucket. That number is the useful one: it is the size of the queue, measured on
+the logs people actually paste, instead of guessed.
+
+0.4.125 took the next 130 off it, both classes the sweep named: 104 were a crash dump's native
+`frame #N:` backtrace (vllm#49101 — the facts live in the error line above the stack), and 26
+were settings vLLM prints when KV leaves the card or a wheel disables a kernel path
+(vllm#46933, #55114, #45447): `transfer.connector OffloadingConnector`,
+`transfer.offloading_spec CPUOffloadingSpec`, `transfer.use_mla True`,
+`kernel.triton_disabled no CPU backend in this build`.
 
 Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is `audit.unread_samples()` then `audit.split()` — note that `unread()` alone returns

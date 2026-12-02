@@ -302,6 +302,14 @@ GLOSSARY: dict[str, Gloss] = {
         "kernel.ir_op.* is the priority list after platform defaults, so a diff there is "
         "a change in which fused op wins, not in what you asked for",
     ),
+    "kernel.triton_disabled": Gloss(
+        "Why Triton was switched off: this build's Triton wheel has no CPU backend "
+        "('Triton is installed, but doesn't include CPU backend. Disabling Triton.').",
+        "a reason, not a flag",
+        "install-triton is on in the flags and still false here: the wheel, not the "
+        "configuration, decided it, so reading this as a user setting sends the next reader "
+        "looking at the wrong place",
+    ),
     "jit": Gloss(
         "JIT behaviour inside the startup window: warmup seconds, and the mode used for "
         "compiles that happen during inference.",
@@ -327,6 +335,29 @@ GLOSSARY: dict[str, Gloss] = {
         "count, MiB, backend name",
         "staging memory is reserved per worker; a transfer diff that ignores it compares "
         "throughput of two runs with different memory available for the cache",
+    ),
+    "transfer.connector": Gloss(
+        "The KV connector the engine instantiated (`Creating v1 connector with name: "
+        "OffloadingConnector`); with `transfer.offloading_spec` it says KV was moved out of "
+        "GPU memory rather than only shared between workers.",
+        "a connector class name",
+        "a connector that loads is not a connector that was used: the line proves the engine "
+        "built it, and offloading changes both memory and latency, so a run with it is not "
+        "comparable on tokens or TPS to one without",
+    ),
+    "transfer.offloading_spec": Gloss(
+        "The offloading implementation behind that connector (`Creating offloading spec with "
+        "name: CPUOffloadingSpec`) — CPU host memory in vLLM 0.34, rather than a disk tier.",
+        "a spec class name",
+        "the spec does not say how much was offloaded: the amount is in the memory split, and "
+        "reading this line as 'KV is on CPU now' overstates it",
+    ),
+    "transfer.use_mla": Gloss(
+        "What Mooncake's connector registers a KV cache as: `use_mla: True` when the cache is "
+        "the MLA (compressed latent) form, `False` for separate K/V.",
+        "True or False",
+        "the connector does not refuse a mismatch, so a False on an MLA model still starts; "
+        "the line is the only place the transfer format is named",
     ),
     "pd": Gloss(
         "Prefill/decode disaggregation warmup, as a startup step.",
@@ -675,6 +706,7 @@ KNOWN_KEYS = frozenset((
     "kernel.ir_op.gelu_and_mul_sparse",
     "kernel.ir_op.rms_norm",
     "kernel.jit_during_inference",
+    "kernel.triton_disabled",
     "kv_cache.attention_block_size",
     "kv_cache.backend_block_size",
     "kv_cache.cpu_node",
@@ -763,12 +795,15 @@ KNOWN_KEYS = frozenset((
     "torch.oom_holder_gib",
     "torch.oom_requested_mib",
     "torch.oom_total_gib",
+    "transfer.connector",
     "transfer.custom_mem_pool",
     "transfer.nixl_backend",
+    "transfer.offloading_spec",
     "transfer.staging_buffer_mib",
     "transfer.staging_buffers",
     "transfer.staging_method",
     "transfer.staging_total_mib",
+    "transfer.use_mla",
     "triton.drivers",
     "uva_buffers",
     "weights.available_ram_gib",

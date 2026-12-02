@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.4.125
+
+The next 130 lines off the queue the last release measured, all of them named by that same
+sweep over 70 real pastes:
+
+```text
+104  frame #1: <unknown function> + 0x6a91532 (0x7f87… in /usr/local/lib64/…/libtorch_cpu.so)
+  8  Creating v1 connector with name: OffloadingConnector / Creating offloading spec with name: CPUOffloadingSpec
+  7  Registering KV_Caches. use_mla: True
+  6  Triton is installed, but doesn't include CPU backend. Disabling Triton.
+  5  ^
+```
+
+The 104 are a crash dump's native backtrace (vllm#49101): crashpad prints a `frame #N:` per
+frame, and a dying process prints a hundred. The facts of that paste live in the error line
+above the stack, so the frames are noise now — as is the single-caret echo of a traceback whose
+caret run the paste cut short.
+
+The other 26 are settings vLLM 0.34 prints when KV leaves the GPU (vllm#46933, #55114) and when
+a wheel decides a kernel path (vllm#45447):
+
+```text
+transfer.connector                OffloadingConnector
+transfer.offloading_spec          CPUOffloadingSpec
+transfer.use_mla                  True
+kernel.triton_disabled            no CPU backend in this build
+```
+
+Offloading moves KV out of the card, so two runs can agree on every `kv_cache.*` row and still
+differ here — the glossary entry says which of those two readings is the wrong one. The Triton
+line is a *reason*, not a flag: `install-triton` is on in the args and still false here.
+
+| | 0.4.124 | 0.4.125 |
+|---|---|---|
+| lines worth a look | 753 | 623 |
+| distinct shapes | 284 | 252 |
+| lines classified noise | 2 701 | 2 810 |
+
+Verbatim fixtures `46933-…`, `55114-…`, `45447-…` with provenance for each; 296 tests, 82 logs,
+286 fact keys.
+
 ## 0.4.124
 
 `audit` was asking readers to look at tracebacks. A paste collected by a container runtime

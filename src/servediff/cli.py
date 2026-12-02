@@ -864,6 +864,22 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     (re.compile(r"Unrecognized keys in `rope_parameters` for 'rope_type'='(\w+)': \{([^}]*)\}"),
      lambda m: [("rope.ignored_keys",
                  f"{m[2].replace(chr(39), '').strip()} (rope_type={m[1]})")]),
+    # KV offloading, which vLLM 0.34 turned into three lines in factory.py: the connector, the
+    # spec behind it, and the KV transfer format the connector registers. All three change where
+    # a token's KV lives, so two runs can agree on every `kv_cache.*` row and differ here
+    # (vllm#46933). Appended at the end on purpose: SEE the note above.
+    (re.compile(r"Creating (?:vLLM )?v\d+ connector with name: (\w+)"),
+     lambda m: [("transfer.connector", m[1])]),
+    (re.compile(r"Creating offloading spec with name: (\w+)"),
+     lambda m: [("transfer.offloading_spec", m[1])]),
+    # Mooncake's connector prints which KV cache format it registers; `use_mla: False` on an MLA
+    # model is a transfer mismatch nothing else in the log names (vllm#55114).
+    (re.compile(r"Registering KV_Caches\. use_mla: (True|False)"),
+     lambda m: [("transfer.use_mla", m[1])]),
+    # A build whose Triton wheel has no CPU backend: the engine disables Triton, so the kernel
+    # set is smaller than the flags imply (vllm#45447, a CPU-only box).
+    (re.compile(r"Triton is installed, but doesn't include CPU backend"),
+     lambda m: [("kernel.triton_disabled", "no CPU backend in this build")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

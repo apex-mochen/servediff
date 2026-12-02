@@ -928,7 +928,11 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   on every log you have. Of the 203 rules in the table, 189 fire somewhere in the 74-log
   corpus and 14 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
-  names them, and `tools/rule_coverage.py` prints the zero-hit positions.
+  measures which.
+- What `audit` says about the logs strangers actually paste — 70 blocks pulled out of 72 vLLM
+  issues, 1 077 lines worth a look at 0.4.122 and 753 after the three fixes that measurement
+  turned up, including the container timestamp that hid 286 stack frames —
+  [writeups/seventy-real-pastes.md](https://github.com/apex-mochen/servediff/blob/main/writeups/seventy-real-pastes.md)
 - The most common reason two startup logs disagree is that one of them ends: a diff of a
   hung run against a healthy one listed seven rows that were one file ending, `startup:
   ready` among them —
