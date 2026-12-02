@@ -82,6 +82,28 @@ is the line without it.</p>
 <p>An untagged file is untouched: four intervals from one process are still <code>240 s</code>, because
 one process printing four intervals did sit there for four minutes. The distinction is
 carried by the prefix, not guessed from the count.</p>
+<h2>The pid in the tag was incidental</h2>
+<p>The first version read the identity out of <code>(EngineCore_DP0 pid=671)</code>, pid included. vLLM
+0.34 prints the same tag without it — <code>(EngineCore_DP0) INFO …</code> — and the collapse never ran
+there: two DP engine cores, one 60 s interval each for the same minute, added up to <code>120</code>.</p>
+<p>The same two lines, before and after the fix (from
+<a href="https://github.com/vllm-project/vllm/issues/71119">vllm#71119</a>, a PP + EPLB + MTP startup
+that ends in the 600 s engine-ready timeout):</p>
+<pre><code class="language-text">$ servediff show 71119.log                                    # 0.4.118
+shm.broadcast_stalls             2                                                            line 2
+shm.broadcast_wait_s             120                                                          line 2
+
+$ servediff show 71119.log                                    # 0.4.119
+shm.broadcast_stalls             2                                                            line 2
+shm.broadcast_wait_s             60                                                           line 2
+note: the 2 interval(s) come from 2 processes, each printing every interval it waited: they
+waited at the same time, so the run was stuck for about 60 s, not 120 s
+</code></pre>
+<p>What the note needs is <em>distinct tags</em>, not distinct pids: the pid says which process, the
+name says which role, and both halves of the tag space (<code>(EngineCore_DP0 pid=671)</code> and
+<code>(EngineCore_DP0)</code>) are the same process. The corpus says the widening changed nothing else —
+<code>0 lost, 0 changed, 0 added</code> over the 74 logs that already existed, and the one value that
+moved is this fixture.</p>
 <h2>The tag cost more than one number</h2>
 <p>Stripping the prefix is not cosmetic. The env dump, the version line, the worker table — the
 rules that read them are anchored (<code>^vLLM Version</code>, <code>^env:</code>, …), because an unanchored
@@ -118,7 +140,7 @@ excerpt, and neither is a fact about the wait — the four lines answer "how lon
 many of them", not "what broke".</p>
 <p>It also cannot see the topology. Four tags are four processes; whether those four share one
 broadcast buffer is the model's structure, printed elsewhere. The note says the waits were
-concurrent because they carry different pids and print within the same second, and stops
+concurrent because the tags differ and the lines print within the same second, and stops
 there.</p>
 <h2>Where to look next</h2>
 <ul>
