@@ -96,6 +96,70 @@ been sized by <code>gpu_memory_utilization × total = 0.95 × 79.14 = 75.18 GiB<
 <p>So "the card has free memory" and "the allocator can allocate" are different statements, and only
 the second one decides whether vLLM starts. Raising <code>--gpu-memory-utilization</code> cannot help a card
 that is already shared, and it is the only thing that helps a pool that is full.</p>
+<h2>Wording 3 — the card is not shared, the <em>segments</em> are</h2>
+<p>Newer torch prints this message over two lines instead of one:</p>
+<pre><code>MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB.
+GPU 1 has a total capacity of 178.35 GiB of which 15.86 GiB is free.
+137.61 GiB is allocated by PyTorch, with 2.71 GiB allocated in private pools
+(e.g., CUDA Graphs), and 19.05 GiB is reserved by PyTorch but unallocated.
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>number</th>
+<th>value</th>
+<th>what it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>total capacity</td>
+<td>178.35 GiB</td>
+<td>the card</td>
+</tr>
+<tr>
+<td>allocated by PyTorch</td>
+<td>137.61 GiB</td>
+<td>tensors that exist right now</td>
+</tr>
+<tr>
+<td>reserved but unallocated</td>
+<td>19.05 GiB</td>
+<td>segments the caching allocator is holding for later</td>
+</tr>
+<tr>
+<td>free at that instant</td>
+<td>15.86 GiB</td>
+<td>neither allocated nor reserved</td>
+</tr>
+<tr>
+<td>vLLM asked for</td>
+<td>17.49 GiB</td>
+<td>more than what is free</td>
+</tr>
+</tbody>
+</table>
+<p>Nobody else is on the card: the holder line is absent. 137.61 + 19.05 + 15.86 ≈ 172.5 of 178.35,
+and the request is larger than the free remainder, so the allocator would have to split a reserved
+segment — which is exactly what it refuses to do when the segment layout is bad. The reporter of
+<a href="https://github.com/vllm-project/vllm/issues/60471">#60471</a> lowered <code>--gpu-memory-utilization</code> to
+0.88 and still died; <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code> passed. That is a
+fragmentation answer, and it is only reachable by reading the reserved number, not by reading
+"free" alone.</p>
+<p>Read together:</p>
+<pre><code>$ servediff show 60471-flashinfer-workspace-oom.log
+startup                          failed                                                       line 1
+startup.error                    MemoryError: CUDA out of memory. Tried to allocate 17.49 ... line 1
+torch.oom_device                 1                                                            line 2
+torch.oom_free_mib               16240.64                                                     line 2
+torch.oom_requested_mib          17909.76                                                     line 1
+torch.oom_total_gib              178.35                                                       line 2
+</code></pre>
+<p>The request is on one line and the card on the next, so the tool joins them: a rule bound to a
+single physical line reads the request and never the card. The shipped 0.4.117 read <strong>nothing</strong> in
+this file — <code>show</code> answered <code>no vLLM or SGLang configuration lines recognised</code>, <code>audit</code> counted two
+unread shapes — which is why the two-line form was added; the output above is from a wheel built
+off <code>main</code> on 2026-12-03 (0.4.118, the release after 0.4.117).</p>
 <h2>Telling them apart in one command</h2>
 <pre><code>$ servediff show serve.log | grep torch.oom
 torch.oom_device           3
