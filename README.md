@@ -925,8 +925,8 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   [writeups/empty-corpus-passes-the-gate.md](https://github.com/apex-mochen/servediff/blob/main/writeups/empty-corpus-passes-the-gate.md)
   shows the green result that measured nothing, and the CI step it broke first.
 - A rule that never fires looks exactly like a rule that works: both answer "no fact"
-  on every log you have. Of the 201 rules in the table, 186 fire somewhere in the 71-log
-  corpus and 15 do not —
+  on every log you have. Of the 202 rules in the table, 186 fire somewhere in the 71-log
+  corpus and 16 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
   names them, and `tools/rule_coverage.py` prints the zero-hit positions.
 - The most common reason two startup logs disagree is that one of them ends: a diff of a
@@ -994,7 +994,7 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   0.4.108, rotations is 0.4.109's, and each fails on the code from before its fix.
 - `python tools/rule_coverage.py --repo .` — walks every log in the corpus through the same
   matching path `parse()` uses and counts, per rule position, how many lines matched. **186
-  of 201 rules fire somewhere in the corpus; the other 15 are named** — rules written for
+  of 202 rules fire somewhere in the corpus; the other 16 are named** — rules written for
   error messages no paste here contains (CUDA OOM, a `.so` that would not import, a worker
   that died). `tests/test_rule_coverage.py` holds one synthetic line per unreached rule and
   fails if a new rule has neither a corpus hit nor such a line, so a rule cannot be added

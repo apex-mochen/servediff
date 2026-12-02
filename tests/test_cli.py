@@ -1975,6 +1975,37 @@ def test_a_stalled_startup_states_the_total_in_minutes_not_only_two_rows(capsys)
     assert "waited" not in capsys.readouterr().out
 
 
+def test_a_worker_that_died_before_the_waits_is_named_as_the_reason():
+    # A startup that never becomes ready and re-logs "no free broadcast block" once a
+    # minute is not waiting for a block: a TP worker died inside the collective it was
+    # blocked on, and that exception is the only cause the file contains. The sentence
+    # is ordered -- an exception printed after the waits does not explain them.
+    died_with_waits = (
+        "(Worker_TP7 pid=965) ERROR 12-02 13:01:00 [multiproc_executor.py:1063] "
+        "WorkerProc hit an exception.\n"
+        "(EngineCore pid=65) WARNING 12-02 13:02:00 [shm_broadcast.py:622] No available "
+        "shared memory broadcast block found in 60 seconds.\n"
+        "(EngineCore pid=65) WARNING 12-02 13:03:00 [shm_broadcast.py:622] No available "
+        "shared memory broadcast block found in 60 seconds.\n"
+    )
+    notes = servediff.stall_notes(servediff.parse(died_with_waits))
+    causal = [n for n in notes if "already died" in n][0]
+    assert "at line 1" in causal and "first wait at line 2" in causal
+    # Same waits, exception printed after them: the order is the opposite of causality.
+    waits_first = (
+        "(EngineCore pid=65) WARNING 12-02 13:02:00 [shm_broadcast.py:622] No available "
+        "shared memory broadcast block found in 60 seconds.\n"
+        "(Worker_TP7 pid=965) ERROR 12-02 13:03:00 [multiproc_executor.py:1063] "
+        "WorkerProc hit an exception.\n"
+    )
+    assert not [n for n in servediff.stall_notes(servediff.parse(waits_first)) if "already died" in n]
+    # And a startup that only waited keeps the older sentence with no cause added.
+    waited_only = servediff.parse(
+        "(EngineCore pid=65) WARNING 12-02 13:02:00 [shm_broadcast.py:622] No available "
+        "shared memory broadcast block found in 60 seconds.\n")
+    assert not [n for n in servediff.stall_notes(waited_only) if "already died" in n]
+
+
 def test_the_tp8_report_log_leaves_nothing_unread_because_these_facts_are_read():    # Every line below is a shape the audit named as "no rule reads them" on a real
     # vLLM 0.23.1 TP=8 startup log. They are the configuration that made that run
     # different, so each one has to become a fact rather than stay in a list of

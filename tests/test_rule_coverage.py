@@ -1,7 +1,7 @@
 """Every rule in the table must match a line somewhere.
 
-`servediff.cli.LINE_RULES` is 201 (pattern, emit) pairs. The corpus in `tests/fixtures`
-exercises 186 of them; the remaining 15 were written for error messages no paste in that
+`servediff.cli.LINE_RULES` is 202 (pattern, emit) pairs. The corpus in `tests/fixtures`
+exercises 186 of them; the remaining 16 were written for error messages no paste in that
 corpus happens to contain. That is the failure mode a rule table has: a rule that never
 fires looks exactly like a rule that works, it just answers "no fact" on every log, and no
 command tells you which one it is.
@@ -101,6 +101,11 @@ SYNTHETIC = {
     195: (
         "Disable prefill CUDA graph because cudagraph_mode is FULL",
         {"cuda_graph.prefill": "disabled"},
+    ),
+    201: (
+        "(Worker_TP7 pid=965) ERROR 12-02 13:01:00 [multiproc_executor.py:1063] WorkerProc "
+        "hit an exception.",
+        {"startup.error": "WorkerProc hit an exception (see worker stack)"},
     ),
 }
 

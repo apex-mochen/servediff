@@ -800,6 +800,13 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
      lambda m: [("cuda_graph.capture_s", float(m[1]))]),
     # SGLang prints the exact launch command, including the flags it defaulted.
     (re.compile(r"sgl start command: (.+)$"), lambda m: [("server.command", m[1].strip())]),
+    # A worker that dies inside a collective RPC prints this on its own side while the engine
+    # core sits in a broadcast read for the same call, so the startup never reaches `ready` and
+    # the exception is the only cause the file contains. This is the mid-run sibling of the
+    # `WorkerProc initialization failed` rule above: same key, different moment, and the wait
+    # that follows it is a symptom of a member that is gone rather than a block that never came.
+    (re.compile(r"\) ERROR .*\[multiproc_executor\.py:\d+\] WorkerProc hit an exception"),
+     lambda m: [("startup.error", "WorkerProc hit an exception (see worker stack)")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.
@@ -1661,19 +1668,36 @@ def stall_notes(parsed: dict) -> list[str]:
         human = f"{seconds} s"
     split = parsed.get("stall_split") or {}
     after_ready = int(split.get("after_ready") or 0)
+    notes: list[str] = []
     if after_ready:
         # Every one of these waits belonged to "this startup" only if the file holds one
         # run. When a failing run and a working one are pasted together, the later run's
         # waits sit after the earlier run's ready line, and claiming them for the startup
         # that printed line 111 is a statement about a run the reader cannot see.
-        return [f"{count} interval(s) with no free broadcast block, {seconds} s ({human}) in"
-                f" total; {after_ready} of them came after `startup` reported"
-                f" {outcome.values[0] if outcome else 'ready'}, so they belong to another run"
-                " or a shutdown in the same file, not to this startup; the sum is a floor,"
-                " the first wait began before line 1"]
-    state = f" before `startup` reported {outcome.values[0]}" if outcome else ""
-    return [f"this startup waited {seconds} s ({human}) for a free broadcast block, across {count}"
-            f" interval(s){state}; the sum is a floor, the first wait began before line 1"]
+        notes.append(f"{count} interval(s) with no free broadcast block, {seconds} s ({human}) in"
+                     f" total; {after_ready} of them came after `startup` reported"
+                     f" {outcome.values[0] if outcome else 'ready'}, so they belong to another run"
+                     " or a shutdown in the same file, not to this startup; the sum is a floor,"
+                     " the first wait began before line 1")
+    else:
+        state = f" before `startup` reported {outcome.values[0]}" if outcome else ""
+        notes.append(f"this startup waited {seconds} s ({human}) for a free broadcast block,"
+                     f" across {count} interval(s){state}; the sum is a floor, the first wait"
+                     " began before line 1")
+    # A worker exception in the same file turns the waits from a question into an answer: the
+    # engine is not waiting for a free block, it is waiting on a member that already died. Only
+    # said when the exception is printed before the first wait, because that is the order the
+    # causality has; a worker that dies after the waits does not explain them.
+    error = parsed["facts"].get("startup.error")
+    if error is not None and any("WorkerProc hit an exception" in str(v) for v in error.values):
+        err_line = error.evidence[0][0] if error.evidence else 0
+        stall_line = stalls.evidence[0][0] if stalls.evidence else 0
+        if err_line and stall_line and err_line < stall_line:
+            notes.append(f"a worker exception was printed at line {err_line}, before the first"
+                         f" wait at line {stall_line}: the engine is waiting on a member that"
+                         " already died, so the repeats are the watchdog, not a block that never"
+                         " came free")
+    return notes
 
 
 _WHY_LIMIT = 6
