@@ -143,6 +143,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <th>0.4.122</th>
 <th>0.4.123</th>
 <th>0.4.124</th>
+<th>0.4.125</th>
 </tr>
 </thead>
 <tbody>
@@ -150,26 +151,35 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>lines worth a look</td>
 <td>1 077</td>
 <td>1 053</td>
-<td><strong>753</strong></td>
+<td>753</td>
+<td><strong>623</strong></td>
 </tr>
 <tr>
 <td>distinct shapes</td>
 <td>351</td>
 <td>—</td>
-<td><strong>284</strong></td>
+<td>284</td>
+<td><strong>252</strong></td>
 </tr>
 <tr>
 <td>lines classified noise</td>
 <td>2 401</td>
 <td>2 401</td>
 <td>2 701</td>
+<td>2 810</td>
 </tr>
 </tbody>
 </table>
-<p>The remaining 753 are what the sample really contains. A keyword sweep over them — not a claim
-about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and 390 in
-neither bucket. That number is the useful one: it is the size of the queue, measured on the logs
-people actually paste, instead of guessed.</p>
+<p>The remaining 623 are what the sample really contains. A keyword sweep over them — not a claim
+about correctness, just a first sort — puts 270 in failure lines, 93 in progress bars and the
+rest in neither bucket. That number is the useful one: it is the size of the queue, measured on
+the logs people actually paste, instead of guessed.</p>
+<p>0.4.125 took the next 130 off it, both classes the sweep named: 104 were a crash dump's native
+<code>frame #N:</code> backtrace (vllm#49101 — the facts live in the error line above the stack), and 26
+were settings vLLM prints when KV leaves the card or a wheel disables a kernel path
+(vllm#46933, #55114, #45447): <code>transfer.connector OffloadingConnector</code>,
+<code>transfer.offloading_spec CPUOffloadingSpec</code>, <code>transfer.use_mla True</code>,
+<code>kernel.triton_disabled no CPU backend in this build</code>.</p>
 <p>Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is <code>audit.unread_samples()</code> then <code>audit.split()</code> — note that <code>unread()</code> alone returns
 <em>all</em> unread lines, noise included, which is how I first reported 2 101 for a set that was

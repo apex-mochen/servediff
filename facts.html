@@ -179,6 +179,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a label or an op name</p>
 <p>Kernel-level choices and events: JIT during inference, FlashInfer autotune, and the final IR op priority per fused operator.</p>
 <p class="note">What it does not tell you: kernel.ir_op.* is the priority list after platform defaults, so a diff there is a change in which fused op wins, not in what you asked for</p>
+<h3><code>kernel.triton_disabled</code></h3>
+<p><strong>Measured in:</strong> a reason, not a flag</p>
+<p>Why Triton was switched off: this build&#x27;s Triton wheel has no CPU backend (&#x27;Triton is installed, but doesn&#x27;t include CPU backend. Disabling Triton.&#x27;).</p>
+<p class="note">What it does not tell you: install-triton is on in the flags and still false here: the wheel, not the configuration, decided it, so reading this as a user setting sends the next reader looking at the wrong place</p>
 <h2 id="kv_cache"><code>kv_cache</code></h2>
 <p><strong>Measured in:</strong> GiB for sizes, tokens for tokens, sequences for concurrency</p>
 <p>The cache the engine sized after profiling: GiB and tokens it holds, the sequence length and concurrency that implies, its dtype and block layout, and anything the engine had to pad or set aside.</p>
@@ -331,6 +335,18 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> count, MiB, backend name</p>
 <p>KV transfer between prefill and decode workers: staging buffers, their size and method, the custom memory pool, and the NIXL backend.</p>
 <p class="note">What it does not tell you: staging memory is reserved per worker; a transfer diff that ignores it compares throughput of two runs with different memory available for the cache</p>
+<h3><code>transfer.connector</code></h3>
+<p><strong>Measured in:</strong> a connector class name</p>
+<p>The KV connector the engine instantiated (`Creating v1 connector with name: OffloadingConnector`); with `transfer.offloading_spec` it says KV was moved out of GPU memory rather than only shared between workers.</p>
+<p class="note">What it does not tell you: a connector that loads is not a connector that was used: the line proves the engine built it, and offloading changes both memory and latency, so a run with it is not comparable on tokens or TPS to one without</p>
+<h3><code>transfer.offloading_spec</code></h3>
+<p><strong>Measured in:</strong> a spec class name</p>
+<p>The offloading implementation behind that connector (`Creating offloading spec with name: CPUOffloadingSpec`) — CPU host memory in vLLM 0.34, rather than a disk tier.</p>
+<p class="note">What it does not tell you: the spec does not say how much was offloaded: the amount is in the memory split, and reading this line as &#x27;KV is on CPU now&#x27; overstates it</p>
+<h3><code>transfer.use_mla</code></h3>
+<p><strong>Measured in:</strong> True or False</p>
+<p>What Mooncake&#x27;s connector registers a KV cache as: `use_mla: True` when the cache is the MLA (compressed latent) form, `False` for separate K/V.</p>
+<p class="note">What it does not tell you: the connector does not refuse a mismatch, so a False on an MLA model still starts; the line is the only place the transfer format is named</p>
 <h2 id="triton"><code>triton</code></h2>
 <p><strong>Measured in:</strong> versions</p>
 <p>Triton driver/library versions as the log prints them.</p>
