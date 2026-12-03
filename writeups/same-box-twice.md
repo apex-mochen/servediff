@@ -66,9 +66,14 @@ model_loading.seconds            13.191946                       19.122619      
 Text rows keep the bare status — `VLLM_CUTLASS (NvFp4)` → `MARLIN (NvFp4)` has no magnitude,
 and inventing one would be a lie.
 
-Both conventions are additive: the counts do not move. The two comparisons documented in
-the README still report `48 difference(s); 14 fact(s) identical` and `30 / 33` after this
-change, which is how you can tell the presentation changed and the measurement did not.
+Both conventions are additive: they moved no count. At the time this note was written, the
+two comparisons documented in the README reported `48 difference(s); 14 fact(s) identical`
+and `30 / 33`, which is how you can tell the presentation changed and the measurement did
+not. The difference totals have risen since — as of 0.4.133 the README's same two comparisons
+report `53 difference(s); 14 fact(s) identical`, and `3 difference(s); 14 fact(s) identical`
+with `50` hidden by `--skip-absent` — because fact rules were added, not because rows were
+invented or dropped. The number of rows both logs printed identically is still `14` in both
+comparisons, which is the part the presentation change was supposed to leave alone.
 
 ## Why this is worth a version
 
