@@ -21,7 +21,11 @@ Since 0.4.96:
 - `audit` names a file that yields no fact: `0 facts: not one configuration line in this file
   is recognised — an unread file is not a clean one`.
 - Such a file always counts once toward `--max-shapes`, so no baseline can accept it away.
-- The startup-log corpus is `tests/fixtures/` at 71 logs; this folder is the expected-failure
-  set, and `test_a_file_that_reads_nothing_is_not_reported_clean` runs against it.
+- The startup-log corpus is `tests/fixtures/`; this folder is the expected-failure set, and
+  `test_a_file_that_reads_nothing_is_not_reported_clean` runs against it.
+
+Two of the sixteen are the same paste (`sglang-49123`, which appears in both the October and
+the November collection); both copies were moved out of the corpus, because a file that reads
+nothing is not clean wherever it sits.
 
 Issue numbers for each file are in the `PROVENANCE.md` of the collection it came from.
