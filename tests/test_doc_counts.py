@@ -24,8 +24,7 @@ AT_LEAST_AGREED = 5
 
 def test_quoted_counts_match_the_tool():
     argv = [sys.executable, str(ROOT / "tools" / "check_doc_counts.py"), *map(str, DOCS),
-            "--logs", str(ROOT / "tests" / "fixtures"), "--exe",
-            sys.executable.replace("python.exe", "servediff.exe")]
+            "--logs", str(ROOT / "tests" / "fixtures"), "--exe", sys.executable]
     out = subprocess.run(argv, capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
     tail = out.stdout.strip().splitlines()[-1]

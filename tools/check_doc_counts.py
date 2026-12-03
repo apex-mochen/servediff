@@ -22,6 +22,7 @@ import argparse
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -63,7 +64,10 @@ def index_logs(roots: list[str]) -> dict[str, list[str]]:
 
 
 def run(exe: str, a: str, b: str, skip: bool) -> tuple[int, int, int | None]:
-    argv = [exe, "diff", a, b] + (["--skip-absent"] if skip else [])
+    # `exe` is either a console script or an interpreter; an interpreter needs `-m servediff`,
+    # which also covers a CI job that installed only the source tree.
+    base = [exe, "-m", "servediff"] if "python" in os.path.basename(exe).lower() else [exe]
+    argv = base + ["diff", a, b] + (["--skip-absent"] if skip else [])
     out = subprocess.run(argv, capture_output=True, text=True).stdout
     last = [ln for ln in out.splitlines() if "difference(s)" in ln]
     if not last:
@@ -79,9 +83,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("docs", nargs="+", help="markdown files to read")
     ap.add_argument("--logs", nargs="+", required=True, help="directories to look for the logs in")
-    ap.add_argument("--exe", default=sys.executable.replace("python.exe", "servediff.exe"),
-                    help="the servediff executable to run")
+    ap.add_argument("--exe", default=None,
+                    help="console script (default: servediff on PATH, else this interpreter)")
     args = ap.parse_args()
+    if not args.exe:
+        args.exe = shutil.which("servediff") or sys.executable
 
     index = index_logs(args.logs)
     bad = skipped = passed = 0
