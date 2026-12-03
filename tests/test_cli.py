@@ -4482,7 +4482,34 @@ def test_show_names_ready_as_the_stage_a_silent_hang_never_reached(tmp_path, cap
     assert f"at line {cut}" in out
 
 
-def test_diff_calls_a_file_end_a_file_end_not_a_difference(tmp_path, capsys):
+def test_the_end_note_counts_the_lines_it_is_not_talking_about(tmp_path, capsys):
+    """The vLLM #54559 shape: thirteen lines follow the last line that carries a fact.
+
+    In that paste the file ends on a watchdog re-logging one wait, while the note said
+    "the log stops after CUDA graph capture at line 89" — a reader who looked at line 89
+    found a KV-sizing line and had been told the file ended there. Naming the file's own
+    length, and the gap, keeps a note from pointing at a place the file passes through.
+    """
+    log = (Path(__file__).parent / "fixtures" / "vllm-forum-2026-07"
+           / "a2-stuck-on-shm-broadcast.log")
+    lines = log.read_text(encoding="utf-8").splitlines()
+
+    assert servediff.main(["show", str(log)]) == 0
+    out = capsys.readouterr().out
+    # Line 19 is the first of six waits; five lines after it are the same warning again.
+    assert len(lines) == 24
+    assert "at line 19 of 24" in out
+    assert "(the 5 line(s) after it carry no fact)" in out
+
+    # A file that ends on its last fact keeps the plain wording: there is no gap to name, and
+    # "of 19" to a reader looking at a 19-line file is noise dressed as precision.
+    whole = tmp_path / "ends-on-the-fact.log"
+    whole.write_text("\n".join(lines[:19]) + "\n", encoding="utf-8")
+    assert servediff.main(["show", str(whole)]) == 0
+    assert "at line 19:" in capsys.readouterr().out
+
+
+
     """A hung run and a healthy one differ in where the file ends before anything else.
 
     Cut a healthy log before KV allocation and diff it against itself: seven rows come back

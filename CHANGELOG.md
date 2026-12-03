@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.4.131
+
+A note that pointed at the wrong place: `show` said "the log stops after CUDA graph capture at
+line 89" about a file that had thirteen more lines after line 89. No rule changes, no new
+facts — the note now names the file's length and the gap, and keeps the old wording when the
+last line really is the last fact.
+
+What it said before (the paste on vllm#54559, 102 lines):
+
+```
+note: the log stops after CUDA graph capture at line 89: no line for server ready — a startup
+that ends here says nothing about what came after it
+```
+
+Line 89 is the `--kv-cache-memory` suggestion the worker prints while sizing the cache, and
+lines 90–102 are the same 60-second broadcast warning thirteen more times, the last at
+11:50:31. A reader who checked line 89 found a KV-sizing line; a reader who took the note at
+its word believed the file ended there. The capture itself did happen — lines 83–86 carry
+`PIECEWISE x51`, `FULL x35`, 85 s and 3.26 GiB — but the sentence about where the file ends
+was off by thirteen lines.
+
+What it does now:
+
+```
+note: the log stops after CUDA graph capture at line 89 of 102 (the 13 line(s) after it
+carry no fact): no line for server ready — …
+```
+
+`last` is the highest line any fact cites, so a line after it cannot appear in the table;
+that is what the tail clause says, and the number is the file's own line count rather than a
+rounded claim. When the file ends on its last fact the note is unchanged — there is no gap to
+name.
+
+Over the 98-log corpus, three of the four notes that used to name a line pointed at a line
+with more lines after it (gaps of 1, 5 and 1).
+The largest gap is in the real-paste corpus, not in a fixture, so the regression test cuts a
+fixture down instead: `a2-stuck-on-shm-broadcast.log` ends on five repeats, and a 19-line copy
+of it keeps the plain "at line 19".
+
+`pytest` 303, fact keys 302, invariants ok on 98 logs; the 70-paste numbers are unchanged
+(worth-a-look 230, shapes 161, noise 2 995).
+
 ## 0.4.130
 
 A false positive, found while generating the error index: a pasted *source line* was read as

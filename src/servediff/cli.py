@@ -1497,7 +1497,7 @@ def parse(text: str) -> dict:
                 value = value[0]
             put(f"arg.{name}", value, 0, f"{'non-default args' if engine == 'vllm' else 'server_args'}[{key!r}]")
     return {"engine": engine, "facts": facts, "args": args,
-            "stall_split": stall_split}
+            "stall_split": stall_split, "lines": len(text.splitlines())}
 
 
 def _is_number(value) -> bool:
@@ -1873,7 +1873,17 @@ def stage_notes(parsed: dict) -> list[str]:
     if reached is None or missing is None:
         return []
     where = f" at line {last}" if last is not None else ""
-    return [f"the log stops after {reached}{where}: no line for {missing} — a startup that"
+    # A note that names a line as the file's end while more lines follow it is the same sort of
+    # false precision as an invented fact. `#54559`'s paste ends on a watchdog re-logging one
+    # wait for thirteen lines after line 89, so "stops ... at line 89" sent a reader to a
+    # KV-sizing line and let them believe the file ended there. `last` is the highest line any
+    # fact cites, so a line after it cannot be in the table — that is what the tail says.
+    tail = ""
+    total = parsed.get("lines")
+    if last is not None and isinstance(total, int) and total > last:
+        where = f" at line {last} of {total}"
+        tail = f" (the {total - last} line(s) after it carry no fact)"
+    return [f"the log stops after {reached}{where}{tail}: no line for {missing} — a startup that"
             " ends here says nothing about what came after it"]
 
 
