@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The note that pointed at a line the file passes through</title>
+<meta name="description" content="A reader asking &quot;why did my startup stop&quot; has two things to go on: the last line the file printed, and whether anything after it says &quot;ready&quot;. When the second is missing, servediff adds a note saying where the file ends,">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/the-note-that-pointed-at-the-wrong-line.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="The note that pointed at a line the file passes through">
+<meta property="og:description" content="A reader asking &quot;why did my startup stop&quot; has two things to go on: the last line the file printed, and whether anything after it says &quot;ready&quot;. When the second is missing, servediff adds a note saying where the file ends,">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/the-note-that-pointed-at-the-wrong-line.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The note that pointed at a line the file passes through">
+<meta name="twitter:description" content="A reader asking &quot;why did my startup stop&quot; has two things to go on: the last line the file printed, and whether anything after it says &quot;ready&quot;. When the second is missing, servediff adds a note saying where the file ends,">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>The note that pointed at a line the file passes through</h1>
+<p>A reader asking "why did my startup stop" has two things to go on: the last line the file
+printed, and whether anything after it says "ready". When the second is missing, <code>servediff</code>
+adds a note saying where the file ends, because a truncated paste and a hung server look the
+same otherwise.</p>
+<p>Last week that note was wrong in a way I only found by reading a paste twice. Here is the
+paste: vLLM issue #54559, 102 lines, a TP/EP startup that never got to ready.</p>
+<h2>What it said</h2>
+<pre><code>note: the log stops after CUDA graph capture at line 89: no line for server ready — a startup
+that ends here says nothing about what came after it
+</code></pre>
+<p>And here is line 89:</p>
+<pre><code>(Worker_TP1_EP1 pid=408) INFO 08-31 11:37:55 gpu_worker.py:919] Free memory on device
+(78.46/79.14 GiB) on startup. Desired GPU memory utilization is (0.95, 75.18 GiB). Actual usage
+is 64.39 GiB ... Replace gpu_memory_utilization config with `--kv-cache-memory=6569298637`
+(6.12 GiB) to fit into requested memory ...
+</code></pre>
+<p>That is a memory-sizing line, not an ending. Lines 90 through 102 are the same broadcast
+warning, thirteen more times, the last one stamped 11:50:31:</p>
+<pre><code>(EngineCore pid=260) INFO 08-31 11:50:31 shm_broadcast.py:801] No available shared memory
+broadcast block found in 60 seconds. ...
+</code></pre>
+<p>So the sentence "the log stops after CUDA graph capture at line 89" was true about the stage
+and false about the place. Capture itself did happen — lines 83 to 86 carry <code>PIECEWISE x51</code>,
+<code>FULL x35</code>, 85 s and 3.26 GiB — but a reader who went to line 89 to see the end found a
+suggestion about KV-cache flags, and a reader who trusted the sentence would conclude the file
+ended there and stop asking for the missing lines.</p>
+<h2>Where the number came from</h2>
+<p>The note is built from <code>last</code>: the highest line any fact cites. On this paste that is line 89,
+because it is where the second <code>--kv-cache-memory</code> suggestion sits, and it was appended to a
+sentence about "stops" without a denominator. Nothing in the sentence was invented; the
+precision was borrowed from a number that measured something else. That is the same failure as
+an invented fact, one abstraction down: the value is real, the claim about it is not.</p>
+<h2>What it says now</h2>
+<pre><code>note: the log stops after CUDA graph capture at line 89 of 102 (the 13 line(s) after it carry
+no fact): no line for server ready — a startup that ends here says nothing about what came
+after it
+</code></pre>
+<p>Three things changed:</p>
+<ul>
+<li>the file's own length is in the sentence, so "89" is a position in a file rather than an end;</li>
+<li>the gap is named, and "carry no fact" is true by construction — <code>last</code> is the maximum line
+  any fact cites, so no line after it can appear in the table;</li>
+<li>when a file really does end on its last fact, the wording is untouched. There is no gap to
+  name, and "of 19" to someone looking at a 19-line file is noise dressed as precision.</li>
+</ul>
+<h2>It was not one paste</h2>
+<p>Checked over the 98-log corpus before the change: four notes named a line, and <strong>three of them
+pointed at a line with more lines after it</strong> — gaps of 1, 5 and 1. The biggest case is this
+one, and it is not in the corpus: it is a real paste from an issue, which is exactly where the
+corpus is weakest. So the regression test cuts a fixture down instead:
+<code>a2-stuck-on-shm-broadcast.log</code> ends on five repeats, and its 19-line copy has to keep the
+plain wording.</p>
+<h2>Then the class, not the instance</h2>
+<p>Fixing this paste would have left the next one to be found by luck again, so the shape is now
+check 13 of 13 in <code>tools/invariants.py</code>. <code>claim_problem(note, real_lines)</code> says: a note may
+cite only lines the file has, and a "stops after" note with a gap has to admit it. The check
+takes strings, not versions, which is how it can be shown failing:</p>
+<pre><code>0.4.130's sentence, 102 lines  -&gt; ('13 line(s) after it and the note does not say so', 102)
+0.4.131's sentence, 102 lines  -&gt; None
+&quot;at line 300&quot; in a 102-line file -&gt; ('cites line 300 in a 102-line file', 300)
+</code></pre>
+<p>Its first version flagged the note <code>a worker died at line 2, before the first wait at line 8</code>,
+which claims no ending at all; the rule was narrowed to "every cited line must exist" plus
+"this family must disclose its gap", and the corpus went back to 98 logs ok.</p>
+<h2>For your own paste</h2>
+<pre><code>pip install servediff==0.4.131
+servediff show 54559.log
+servediff repeats 54559.log
+</code></pre>
+<p><code>show</code> tells you where the file ends and what it never reached; <code>repeats</code> tells you what the
+file says over and over, and when that started. On this paste it is a 39-line burst of
+<code>memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes</code> inside
+2.3 seconds at 11:33:26, and then 16 waits of 60 s each, the first of them beginning at
+11:33:32 — five seconds after the burst. A 20 MiB allocation failing against 9.19 MiB of free
+memory is not a slow start; it is a plausible reason the peers never met, and it is in the file
+66 seconds before the first warning that gets quoted.</p>
+</body>
+</html>
