@@ -945,6 +945,7 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   shows that table and the note that now names the horizon instead.
 - A `collect_env` dump is a log too, and two of them differ in twenty-three places at once —
   [writeups/an-env-dump-is-a-log-too.md](https://github.com/apex-mochen/servediff/blob/main/writeups/an-env-dump-is-a-log-too.md)
+  shows which of those differences are the base image and which two are worth a second look.
 - The same 70 pastes, counted by *setting* instead of by line: 36 of them print a
   shared-memory broadcast stall, the counts run 1 to 49 and the accumulated waits to 2940 s,
   and one paste in the middle of that range is a run that never rendezvoused —
@@ -953,17 +954,22 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   line names the holder — 94.41 of 95.00 GiB already taken, 768 MiB wanted from the 600
   left — and servediff keeps five numbers out of it, deliberately not the pid —
   [writeups/out-of-memory-the-log-names-the-holder.md](https://github.com/apex-mochen/servediff/blob/main/writeups/out-of-memory-the-log-names-the-holder.md)
-- A pasted print(f"...: ValueError: {e}") line was read as a startup failure — a diff reporting a death that never happened. The tell is the unexpanded field, and it is now invariant five of thirteen:  [writeups/the-line-that-lied.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-line-that-lied.md)
-  shows which of those differences are the base image and which two are worth a second look.
+- A pasted print(f"...: ValueError: {e}") line was read as a startup failure — a diff reporting a death that never happened. The tell is the unexpanded field, and it is now invariant five of thirteen —
+  [writeups/the-line-that-lied.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-line-that-lied.md)
 - A note said "the log stops at line 89" about a 102-line paste; line 89 was a memory-sizing
   suggestion and thirteen more warnings followed it. Three of the four such notes in the corpus
   pointed at a line the file passes through, and the shape is now invariant thirteen —
   [writeups/the-note-that-pointed-at-the-wrong-line.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-note-that-pointed-at-the-wrong-line.md)
+- The same paste again, read for who was ready: the engine's watchdog fired for 959 s, three
+  lines it never prints say the offload worker came up at 11:33:31, and the first 60 s wait
+  began at 11:33:32 — one second later — while graph capture finished successfully in the
+  middle of the stall —
+  [writeups/the-worker-said-ready-then-the-engine-waited.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-worker-said-ready-then-the-engine-waited.md)
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
   error string it is about.
 - Every fact key, with what it counts and what it does not: <https://apex-mochen.github.io/servediff/facts.html>
-  — the same table `servediff explain` reads, 44 families plus 15 per-key entries.
+  — the same table `servediff explain` reads, 45 families plus 43 exact-key entries.
 - One worked example end to end: [writeups/wsl-uva-028-vs-030.md](https://github.com/apex-mochen/servediff/blob/main/writeups/wsl-uva-028-vs-030.md)
   — same flags on a laptop GPU under WSL2, 0.28.0 dies with `RuntimeError: UVA is not
   available`, 0.30.0 starts; the startup-log diff is 53 differences and 14 identical facts,
