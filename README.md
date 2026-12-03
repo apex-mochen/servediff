@@ -949,6 +949,10 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   shared-memory broadcast stall, the counts run 1 to 49 and the accumulated waits to 2940 s,
   and one paste in the middle of that range is a run that never rendezvoused —
   [writeups/half-of-these-pastes-stall-on-a-broadcast.md](https://github.com/apex-mochen/servediff/blob/main/writeups/half-of-these-pastes-stall-on-a-broadcast.md)
+- The most-searched OOM in vLLM is the one where the card looks free. One 622-character
+  line names the holder — 94.41 of 95.00 GiB already taken, 768 MiB wanted from the 600
+  left — and servediff keeps five numbers out of it, deliberately not the pid —
+  [writeups/out-of-memory-the-log-names-the-holder.md](https://github.com/apex-mochen/servediff/blob/main/writeups/out-of-memory-the-log-names-the-holder.md)
   shows which of those differences are the base image and which two are worth a second look.
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
