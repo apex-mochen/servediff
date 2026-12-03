@@ -140,7 +140,7 @@ def main() -> int:
     bad = skipped = passed = 0
     for doc in args.docs:
         for claim in pairs_in(doc):
-            names = [claim["a"] + ".log", claim["b"] + ".log"]
+            names = [os.path.basename(claim["a"]) + ".log", os.path.basename(claim["b"]) + ".log"]
             if not all(n in index for n in names):
                 skipped += 1
                 print("SKIP  %-34s %s vs %s (log not found)" % (claim["file"], claim["a"], claim["b"]))
