@@ -2869,10 +2869,14 @@ def _run(argv=None) -> int:
     explain.add_argument("key", nargs="?",
                          help="a fact key or a prefix such as kv_cache (omit for the list)")
     explain.add_argument("--json", action="store_true")
-    d = sub.add_parser("diff", help="diff two server logs, or two `servediff env` snapshots")
-    d.add_argument("baseline", type=Path, help="server log or env snapshot; - reads stdin")
+    d = sub.add_parser("diff", help="diff two server logs, two `servediff env` snapshots, or"
+                                    " two facts files from `show --json`")
+    d.add_argument("baseline", type=Path,
+                   help="server log, env snapshot, or facts file from `show --json`;"
+                        " - reads stdin")
     d.add_argument("candidate", type=Path, nargs="?",
-                   help="server log or env snapshot; - reads stdin (omit it when using --against)")
+                   help="server log, env snapshot, or facts file from `show --json`;"
+                        " - reads stdin (omit it when using --against)")
     d.add_argument("--against", type=Path, default=None, metavar="FACTS",
                    help="compare one log with facts recorded earlier by `servediff show --json`,"
                         " so a CI job does not have to keep the old log around")
