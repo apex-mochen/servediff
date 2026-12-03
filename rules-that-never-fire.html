@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fourteen rules that never fired</title>
+<title>Eleven rules that never fired</title>
 <meta name="description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <link rel="canonical" href="https://apex-mochen.github.io/servediff/rules-that-never-fire.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="servediff notes">
-<meta property="og:title" content="Fourteen rules that never fired">
+<meta property="og:title" content="Eleven rules that never fired">
 <meta property="og:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <meta property="og:url" content="https://apex-mochen.github.io/servediff/rules-that-never-fire.html">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Fourteen rules that never fired">
+<meta name="twitter:title" content="Eleven rules that never fired">
 <meta name="twitter:description" content="&gt; From the tool: pip install servediff — then servediff show run.log answers the same question about your log, with line numbers.">
 <style>
 :root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
@@ -37,18 +37,18 @@ ul.index li { margin:.5rem 0; }
 </head>
 <body>
 <nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
-<h1>Fourteen rules that never fired</h1>
+<h1>Eleven rules that never fired</h1>
 <blockquote>
 <p>From the tool: <code>pip install servediff</code> — then <code>servediff show run.log</code> answers the same question about your log, with line numbers.</p>
 </blockquote>
-<p><code>servediff</code> reads a startup log with a table of 203 regular expressions. Each one is
+<p><code>servediff</code> reads a startup log with a table of 240 regular expressions. Each one is
 paired with the fact it emits: <code>Using (\S+) attention backend</code> becomes
 <code>backend.attention</code>, <code>Capturing CUDA graphs \(([^)]+)\)</code> becomes <code>cuda_graph.captured</code>.
 The table is the parser. If a pattern is wrong, the fact is simply absent — and "absent"
 is the answer the tool gives for a hundred legitimate reasons.</p>
-<p>So: which of the 203 have ever matched a line of the corpus? Until today, nothing said.</p>
+<p>So: which of the 240 have ever matched a line of the corpus? Until today, nothing said.</p>
 <pre><code>$ python tools/rule_coverage.py --repo .
-74 log(s), 6809 line(s), 203 rule(s)
+99 log(s), 6962 line(s), 240 rule(s)
  64        0  Memory after warmup: ([\d.]+) GiB free, ...
 133        0  We must use the `spawn` multiprocessing start method
 158        0  Using (Eagle\d*) auxiliary layers from config: (.+)$
@@ -56,32 +56,29 @@ is the answer the tool gives for a hundred legitimate reasons.</p>
 160        0  argument '(\w+)' currently has no effect in [\w ]+frontend, ignoring
 164        0  CUDA error \((.+?)\): (.+)$
 171        0  FlashInfer resolved query dtypes: (.+)$
-173        0  Worker proc .+? died unexpectedly
 176        0  Module (\S+) was found but failed to import
 177        0  ImportError: (\S+): cannot open shared object file
-182        0  memory allocation failed with OOM on device (\d+) while trying to allocate ...
 195        0  Disable prefill CUDA graph because
 199        0  Capture cuda graph end\. Time elapsed: ([\d.]+) s
-201        0  \) ERROR .*\[multiproc_executor\.py:\d+\] WorkerProc hit an exception
-189 rule(s) fired, 14 never matched a line of this corpus
+229 rule(s) fired, 11 never matched a line of this corpus
 </code></pre>
-<p>Fourteen. Most of them were written for a message a real server prints when something has
-gone wrong: a CUDA illegal-memory-access line, a <code>libcudart.so</code> that would not import, a
-<code>Module ... was found but failed to import</code>, <code>Worker proc ... died unexpectedly</code>, the <code>spawn</code>
-start-method warning, <code>Disable prefill CUDA graph because</code>. A few are ordinary lines whose
-exact wording no paste here happens to contain — an Eagle auxiliary-layer count, a draft
-model length being overridden, <code>FlashInfer resolved query dtypes</code>.</p>
-<p>Those are exactly the lines people paste into bug reports when their server will not start.
-The corpus is seventy-four startup logs collected from public issues — and not one of them
-happened to fail in those fourteen particular ways. The rule that reads a CUDA OOM has
-never been run against a CUDA OOM.</p>
+<p>Eleven. Three of them are written for a message a server prints only after something has
+already gone wrong: a CUDA <code>illegal memory access</code>, a <code>libcudart.so</code> that would not import,
+a <code>Module ... was found but failed to import</code>. The other eight are ordinary lines whose exact
+wording no paste here happens to contain — the after-warmup memory line, the <code>spawn</code>
+start-method warning, an Eagle auxiliary-layer count, a draft model length being overridden,
+the Rust frontend's ignored-<code>argument</code> notice, <code>FlashInfer resolved query dtypes</code>,
+<code>Disable prefill CUDA graph because</code> and <code>Capture cuda graph end</code>.</p>
+<p>The first three are exactly the lines people paste into bug reports when their server will not
+start, and none of them has happened in this corpus: the rule that reads a CUDA illegal memory
+access has never been run against one.</p>
 <p>A rule that never fires is indistinguishable, from the outside, from a rule that works.
 Both produce no fact on every log you have. The difference only shows up on the one log
 that needed it, where one of them silently prints nothing.</p>
-<h2>Same count, different membership</h2>
-<p>Fourteen is also what this file said when it was written, which is worth being careful
-about: the set changed underneath the number. The pair that reads <em>your KV cache does not
-fit</em> — positions 66 and 67 — are gone from the list, because
+<h2>Two ways the number moves, and only one of them means a rule got tested</h2>
+<p>The first: membership changes while the count stays put. The pair that reads <em>your KV cache
+does not fit</em> — positions 66 and 67 as the table then stood — left the list while it still
+read fourteen, because
 <a href="https://github.com/vllm-project/vllm/issues/71142">vllm#71142</a> pasted this into a public
 issue:</p>
 <pre><code>ValueError: To serve at least one request with the model's max seq len (36000),
@@ -92,8 +89,14 @@ issue:</p>
 synthetic line: <code>kv_cache.needed_gib 3.35</code>, <code>kv_cache.available_gib 3.18</code>,
 <code>model.max_len_fit 34112</code>. That paste lives in the corpus as
 <code>tests/fixtures/vllm-issue-2026-12/71142-qwen3-nvfp4-kv-shortfall.log</code>, with its provenance
-next to it. Meanwhile new rules arrived already dead, so the total did not move. A count is
-not evidence that the gap is closing; the names are.</p>
+next to it. New rules kept arriving already dead, so three leaving did not move the total.</p>
+<p>The second: the count itself falls, and that is the reading worth trusting. Three failure
+rules sat in the fourteen until pastes for exactly those failures landed in the corpus:
+<code>Worker proc ... died unexpectedly</code> now fires on <code>49101-torchstore-exception-header.log</code>,
+<code>WorkerProc hit an exception</code> on <code>51297-rfc3339-prefixed-traceback.log</code>, and the OOM
+allocation line on the 39 <code>memory allocation failed with OOM on device 0</code> lines inside
+<code>54559-stall-after-oom-burst.log</code>. Fourteen became eleven for that reason and no other. A
+count is not evidence that the gap is closing; the names are.</p>
 <h2>What the tool does</h2>
 <p>The walk is deliberately not a second implementation. For each line it goes through
 <code>_normalize()</code> and <code>_rules_for()</code> — the same calls <code>parse()</code> makes — and counts the rules
@@ -103,7 +106,7 @@ a parallel regex loop would.</p>
 <p><code>--json</code> prints the whole table with the patterns, for the test.</p>
 <h2>Keeping the gap honest</h2>
 <p>Counting the gap is half the job. The other half is that the gap must not grow quietly, so
-<code>tests/test_rule_coverage.py</code> holds one synthetic line for each of the fourteen — written
+<code>tests/test_rule_coverage.py</code> holds one synthetic line for each of the eleven — written
 from the message the rule was built for, not from the regex:</p>
 <pre><code>Memory after warmup: 3.52 GiB free, 11.80 GiB committed to the KV cache,
 0.75 GiB kept for transient activations; 910 KV cache blocks (4.10 GiB) fit
@@ -127,7 +130,7 @@ test fails, naming the position:</p>
   plus the set equality test above.</li>
 <li><code>tests/fixtures/vllm-issue-2026-12/71142-qwen3-nvfp4-kv-shortfall.log</code> — the paste that
   moved three rules off the list.</li>
-<li>No version bump: the shipped parser is unchanged. 276 tests pass on this tree.</li>
+<li>No version bump: the shipped parser is unchanged. 309 tests pass on this tree.</li>
 </ul>
 </body>
 </html>
