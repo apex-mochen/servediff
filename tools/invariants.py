@@ -16,6 +16,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -119,6 +120,31 @@ def check_lines(repo, logs):
         real = len(open(f, "rb").read().splitlines())
         if d["lines"] != real:
             bad.append((f, d["lines"], real))
+    return bad
+
+
+def check_no_unexpanded_field(repo, logs):
+    """No fact value is a printf/f-string template instead of something a line said.
+
+    0.4.129 read `print(f"…: ValueError: {e}")` — a pasted source line — as a startup
+    failure and printed `{e}` as the error text. A message a server raised cannot contain an
+    unexpanded field, so a brace placeholder in a *string* fact is that shape, every time.
+    Dicts and lists are exempt: they are built, not quoted.
+    """
+    bad = []
+    fields = re.compile(r"\{[A-Za-z_][A-Za-z_0-9]*(?::[^}]*)?\}|\bs?%[sd]\b")
+    for f in logs:
+        code, out, _ = cli(repo, "show", f, "--json")
+        d = jload(out)
+        if d is None:
+            bad.append((f, "show --json failed", code))
+            continue
+        for key, value in (d.get("facts") or d).items():
+            if not isinstance(value, dict):
+                continue
+            for v in (value.get("values") or [value.get("value")]):
+                if isinstance(v, str) and fields.search(v):
+                    bad.append((f, key, v[:60]))
     return bad
 
 
@@ -319,6 +345,7 @@ CHECKS = [
     ("diff is symmetric", check_symmetry, "log(s)"),
     ("text/json/markdown agree", check_channels, "log(s)"),
     ("repeats counts the file", check_lines, "log(s)"),
+    ("no unexpanded field", check_no_unexpanded_field, "log(s)"),
     ("diff json adds up", check_diff_json, "log(s)"),
     ("series is the union of diffs", check_series, "log(s)"),
     ("stdin and path agree", check_stdin_matches_path, "log(s)"),
