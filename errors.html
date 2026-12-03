@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vLLM and SGLang startup errors, by their own string</title>
+<meta name="description" content="Startup failure strings as they appear in real vLLM and SGLang logs, with the run that produced each and the settings in the same log.">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/errors.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="vLLM and SGLang startup errors, by their own string">
+<meta property="og:description" content="Startup failure strings as they appear in real vLLM and SGLang logs, with the run that produced each and the settings in the same log.">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/errors.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="vLLM and SGLang startup errors, by their own string">
+<meta name="twitter:description" content="Startup failure strings as they appear in real vLLM and SGLang logs, with the run that produced each and the settings in the same log.">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>vLLM and SGLang startup errors, by their own string</h1>
+<p>Each heading below is an error string exactly as it appears in a log that is in this repository's fixture corpus, taken from a public thread. Under it: which run produced it, and the settings servediff reads out of the same log. Two runs with the same failure text can still differ everywhere else, which is what makes the pair worth diffing.</p>
+<p>This page does not explain the causes. It tells you which logs show the string and what else is in them.</p>
+<ul class="index">
+<li><a href="#e0-enginedeaderror-enginecore-encountered-an-issue-se"><code>EngineDeadError: EngineCore encountered an issue. See stack trace (above) for the root cause.</code></a></li>
+<li><a href="#e1-indexerror-index-is-out-of-bounds-for-dimension-wi"><code>IndexError: index is out of bounds for dimension with size 0</code></a></li>
+<li><a href="#e2-typeerror-nixlkvmanager-set-kv-buffer-tensors-got"><code>TypeError: NixlKVManager.set_kv_buffer_tensors() got an unexpected keyword argument &#x27;slot_layer_ids&#x27;</code></a></li>
+<li><a href="#e3-workerproc-hit-an-exception-see-worker-stack"><code>WorkerProc hit an exception (see worker stack)</code></a></li>
+<li><a href="#e4-attributeerror-qwen2-5omniconfig-object-has-no-att"><code>AttributeError: &#x27;Qwen2_5OmniConfig&#x27; object has no attribute &#x27;hidden_size&#x27;</code></a></li>
+<li><a href="#e5-keyerror-model-layers-24-self-attn-attn"><code>KeyError: &#x27;model.layers.24.self_attn.attn&#x27;</code></a></li>
+<li><a href="#e6-memoryerror-cuda-out-of-memory-tried-to-allocate-1"><code>MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB.</code></a></li>
+<li><a href="#e7-runtimeerror-uva-is-not-available"><code>RuntimeError: UVA is not available</code></a></li>
+<li><a href="#e8-runtimeerror-torch-compile-cannot-jit-compile-duri"><code>RuntimeError: torch.compile cannot JIT compile during CUDA graph capture. ...</code></a></li>
+<li><a href="#e9-runtimeerror-torch-compile-cannot-jit-compile-duri"><code>RuntimeError: torch.compile cannot JIT compile during CUDA graph capture. Execute warmup iterations outside of CUDA graph capture to trigger compilation, then capture the graph after compilation has completed.</code></a></li>
+<li><a href="#e10-typeerror-unsupported-operand-type-s-for-nonetype"><code>TypeError: unsupported operand type(s) for //: &#x27;NoneType&#x27; and &#x27;int&#x27;</code></a></li>
+<li><a href="#e11-valueerror-to-serve-at-least-one-request-with-the"><code>ValueError: To serve at least one request with the model&#x27;s max seq len (36000), (3.35 GiB KV cache is needed, which is larger than the available KV cache memory (3.18 GiB). Based on the available memory, the estimated maximum model length is 34112. The KV cache gets what is left after the model, its activations, CUDA graphs and warmup within `gpu_memory_utilization`=0.85; increase it (with the extensible KV cache it defaults to 1.0) or decrease `max_model_len` or `max_num_seqs`. CUDA graphs take less with fewer or smaller capture sizes in the compilation config. Decreasing `max_model_len` also reduces what is needed. See https://docs.vllm.ai/en/latest/configuration/conserving_memory/ for more details.</code></a></li>
+<li><a href="#e12-drafter-kernel-load-failed-rank-1"><code>drafter kernel load failed (rank 1)</code></a></li>
+<li><a href="#e13-ray-exceptions-raytaskerror-keyerror"><code>ray.exceptions.RayTaskError(KeyError)</code></a></li>
+<li><a href="#e14-torch-outofmemoryerror-cuda-out-of-memory-tried-to"><code>torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.09 GiB. GPU 4 has a total capacity of 95.00 GiB of which 19.31 MiB is free. Process ... has 94.98 GiB memory in use.</code></a></li>
+<li><a href="#e15-torch-outofmemoryerror-cuda-out-of-memory-tried-to"><code>torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 59.88 GiB. GPU 2 has a total capacity of 95.00 GiB of which 29.24 GiB is free.</code></a></li>
+<li><a href="#e16-torch-outofmemoryerror-cuda-out-of-memory-tried-to"><code>torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 768.00 MiB. GPU 3 has a total capacity of 95.00 GiB of which 600.06 MiB is free. Process 3617065 has 94.41 GiB memory in use. Of the allocated memory 93.14 GiB is allocated by PyTorch, and 3.39 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)</code></a></li>
+</ul>
+<h2 id="e0-enginedeaderror-enginecore-encountered-an-issue-se"><code>EngineDeadError: EngineCore encountered an issue. See stack trace (above) for the root cause.</code></h2>
+<ul>
+<li>vllm-forum-2026-05\broadcast-60s-tool-parser.log <span class="note">(0.14.0)</span></li>
+<li>vllm-forum-2026-05\pd-nccl-sample-tokens-timeout.log <span class="note">(0.20.1)</span></li>
+</ul>
+<h2 id="e1-indexerror-index-is-out-of-bounds-for-dimension-wi"><code>IndexError: index is out of bounds for dimension with size 0</code></h2>
+<ul>
+<li>sglang-0.5-indexerror-per-request.log</li>
+<li>sglang-2026-10\sglang-48502.log</li>
+</ul>
+<h2 id="e2-typeerror-nixlkvmanager-set-kv-buffer-tensors-got"><code>TypeError: NixlKVManager.set_kv_buffer_tensors() got an unexpected keyword argument &#x27;slot_layer_ids&#x27;</code></h2>
+<ul>
+<li>sglang-0.5-nixl-startup-failure.log</li>
+<li>sglang-2026-10\sglang-42684.log <span class="note">(0.5.20)</span></li>
+</ul>
+<h2 id="e3-workerproc-hit-an-exception-see-worker-stack"><code>WorkerProc hit an exception (see worker stack)</code></h2>
+<ul>
+<li><a href="https://github.com/vllm-project/vllm/issues/51297">vllm-issue-2026-12\51297-cuda-advice-block.log</a></li>
+<li><a href="https://github.com/vllm-project/vllm/issues/51297">vllm-issue-2026-12\51297-rfc3339-prefixed-traceback.log</a></li>
+</ul>
+<h2 id="e4-attributeerror-qwen2-5omniconfig-object-has-no-att"><code>AttributeError: &#x27;Qwen2_5OmniConfig&#x27; object has no attribute &#x27;hidden_size&#x27;</code></h2>
+<ul>
+<li>sglang-0.4.4-tp4.log</li>
+</ul>
+<h2 id="e5-keyerror-model-layers-24-self-attn-attn"><code>KeyError: &#x27;model.layers.24.self_attn.attn&#x27;</code></h2>
+<ul>
+<li>vllm-forum-2026-04\ray-4-node-random-fail.log <span class="note">(0.19.0, LlamaForCausalLM)</span></li>
+</ul>
+<h2 id="e6-memoryerror-cuda-out-of-memory-tried-to-allocate-1"><code>MemoryError: CUDA out of memory. Tried to allocate 17.49 GiB.</code></h2>
+<ul>
+<li><a href="https://github.com/vllm-project/vllm/issues/60471">vllm-issue-2026-10\60471-flashinfer-workspace-oom.log</a></li>
+</ul>
+<h2 id="e7-runtimeerror-uva-is-not-available"><code>RuntimeError: UVA is not available</code></h2>
+<ul>
+<li>vllm-crash-traceback.log</li>
+</ul>
+<h2 id="e8-runtimeerror-torch-compile-cannot-jit-compile-duri"><code>RuntimeError: torch.compile cannot JIT compile during CUDA graph capture. ...</code></h2>
+<ul>
+<li>sglang-2026-10\sglang-49206.log</li>
+</ul>
+<h2 id="e9-runtimeerror-torch-compile-cannot-jit-compile-duri"><code>RuntimeError: torch.compile cannot JIT compile during CUDA graph capture. Execute warmup iterations outside of CUDA graph capture to trigger compilation, then capture the graph after compilation has completed.</code></h2>
+<ul>
+<li>sglang-2026-10\sglang-49206.log</li>
+</ul>
+<h2 id="e10-typeerror-unsupported-operand-type-s-for-nonetype"><code>TypeError: unsupported operand type(s) for //: &#x27;NoneType&#x27; and &#x27;int&#x27;</code></h2>
+<ul>
+<li>sglang-2026-10\sglang-41654.log <span class="note">(0.5.20)</span></li>
+</ul>
+<h2 id="e11-valueerror-to-serve-at-least-one-request-with-the"><code>ValueError: To serve at least one request with the model&#x27;s max seq len (36000), (3.35 GiB KV cache is needed, which is larger than the available KV cache memory (3.18 GiB). Based on the available memory, the estimated maximum model length is 34112. The KV cache gets what is left after the model, its activations, CUDA graphs and warmup within `gpu_memory_utilization`=0.85; increase it (with the extensible KV cache it defaults to 1.0) or decrease `max_model_len` or `max_num_seqs`. CUDA graphs take less with fewer or smaller capture sizes in the compilation config. Decreasing `max_model_len` also reduces what is needed. See https://docs.vllm.ai/en/latest/configuration/conserving_memory/ for more details.</code></h2>
+<ul>
+<li><a href="https://github.com/vllm-project/vllm/issues/71142">vllm-issue-2026-12\71142-qwen3-nvfp4-kv-shortfall.log</a></li>
+</ul>
+<h2 id="e12-drafter-kernel-load-failed-rank-1"><code>drafter kernel load failed (rank 1)</code></h2>
+<ul>
+<li><a href="https://github.com/vllm-project/vllm/issues/60928">vllm-issue-2026-12\60928-op-pairing.log</a></li>
+</ul>
+<h2 id="e13-ray-exceptions-raytaskerror-keyerror"><code>ray.exceptions.RayTaskError(KeyError)</code></h2>
+<ul>
+<li>vllm-forum-2026-04\ray-4-node-random-fail.log <span class="note">(0.19.0, LlamaForCausalLM)</span></li>
+</ul>
+<h2 id="e14-torch-outofmemoryerror-cuda-out-of-memory-tried-to"><code>torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.09 GiB. GPU 4 has a total capacity of 95.00 GiB of which 19.31 MiB is free. Process ... has 94.98 GiB memory in use.</code></h2>
+<ul>
+<li>sglang-2026-10\sglang-46756.log</li>
+</ul>
+<h2 id="e15-torch-outofmemoryerror-cuda-out-of-memory-tried-to"><code>torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 59.88 GiB. GPU 2 has a total capacity of 95.00 GiB of which 29.24 GiB is free.</code></h2>
+<ul>
+<li>sglang-2026-10\sglang-46756.log</li>
+</ul>
+<h2 id="e16-torch-outofmemoryerror-cuda-out-of-memory-tried-to"><code>torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 768.00 MiB. GPU 3 has a total capacity of 95.00 GiB of which 600.06 MiB is free. Process 3617065 has 94.41 GiB memory in use. Of the allocated memory 93.14 GiB is allocated by PyTorch, and 3.39 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)</code></h2>
+<ul>
+<li>vllm-forum-2025-07\qwen-vram-enough-but-oom.log <span class="note">(0.9.0)</span></li>
+</ul>
+</body>
+</html>
