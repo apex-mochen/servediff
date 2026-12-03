@@ -17,7 +17,7 @@ inputs:
   version:
     description: The servediff release to install from PyPI
     required: false
-    default: "0.4.134"
+    default: "0.4.135"
 
 runs:
   using: composite

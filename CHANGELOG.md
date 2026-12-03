@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.135
+
+Two ways `diff` answered a facts file with advice about logs.
+
+`diff a.json` on its own said "one log is not a comparison" and told the reader to keep a log
+recorded by `show --json` — the opposite of what someone holding two recordings needs. It now
+names the second file and the `--against` form.
+
+`diff a.json --against b.json` was worse than a wrong message. The positional was parsed as a
+log, and a facts file's JSON lines carry the evidence strings inside them, so the table showed
+facts recovered from the serialisation — a measurement of a file, presented as a measurement of
+two runs. It now refuses and puts the two recordings side by side.
+
+Also: `servediff diff --help` lists facts files for both positionals. They became legal inputs
+in 0.4.134, and the help still said "server log or env snapshot", so the one place a reader
+looks before trying the form did not mention it.
+
 ## 0.4.134
 
 Two recorded runs compare without their logs.

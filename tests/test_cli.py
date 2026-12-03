@@ -2601,6 +2601,42 @@ def test_raw_args_needs_the_logs_it_reads_them_from(tmp_path, capsys):
     assert "does not record them" in capsys.readouterr().err
 
 
+def test_one_facts_file_on_its_own_points_at_the_second_one(tmp_path, capsys):
+    # `diff a.json` answered "one log is not a comparison" and told a reader holding two
+    # recordings to go and keep a log instead of passing the other file.
+    log = tmp_path / "a.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "a.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+
+    assert servediff.main(["diff", str(facts)]) == 2
+    err = capsys.readouterr().err
+    assert "one facts file is not a comparison" in err
+    assert "servediff diff <older.json> <newer.json>" in err
+    assert f"--against {facts}" in err
+    assert "one log is not a comparison" not in err
+
+
+def test_facts_file_on_the_log_side_of_against_is_refused(tmp_path, capsys):
+    # Parsed as a log, a facts file's JSON lines are read as the evidence strings inside
+    # them, so `diff a.json --against b.json` produced a table that looked like both runs
+    # had been measured. Two recordings belong side by side, not one of each.
+    older, newer = tmp_path / "older.log", tmp_path / "newer.log"
+    older.write_text(FAILED_STARTUP, encoding="utf-8")
+    newer.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    files = []
+    for src, dst in ((older, tmp_path / "older.json"), (newer, tmp_path / "newer.json")):
+        assert servediff.main(["show", str(src), "--json"]) == 0
+        dst.write_text(capsys.readouterr().out, encoding="utf-8")
+        files.append(dst)
+
+    assert servediff.main(["diff", str(files[0]), "--against", str(files[1])]) == 2
+    captured = capsys.readouterr()
+    assert "is a facts file" in captured.err and "already supplies" in captured.err
+    assert "difference(s)" not in captured.out
+
+
 NARROW_A = ("INFO [core.py:122] Initializing a V1 LLM engine (v0.29.0) with config: model='m'\n"
             "Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN']\n"
             "[pip3] numpy==2.4.6\n")

@@ -3576,9 +3576,20 @@ def _run(argv=None) -> int:
     if args.against is None and args.candidate is None:
         # One log plus "diff" is the first thing most people try, and until now it left a
         # traceback: candidate is optional only once --against supplies the other side.
-        print("diff: one log is not a comparison -- pass the second log, or "
-              "'--against facts.json' (record it from a log you kept: "
-              "servediff show --json <log> > facts.json)", file=sys.stderr)
+        try:
+            only_text = _read_log(args.baseline)
+        except InputError:
+            only_text = None
+        if only_text is not None and _looks_like_a_facts_file(only_text):
+            # "one log is not a comparison" was the answer to `diff a.json`, which told a
+            # reader holding two recordings to go and keep a log instead.
+            print(f"diff: one facts file is not a comparison -- pass the second one, "
+                  f"`servediff diff <older.json> <newer.json>`, or compare it with a log, "
+                  f"`servediff diff <log> --against {args.baseline}`", file=sys.stderr)
+        else:
+            print("diff: one log is not a comparison -- pass the second log, or "
+                  "'--against facts.json' (record it from a log you kept: "
+                  "servediff show --json <log> > facts.json)", file=sys.stderr)
         return 2
 
     # A recorded facts file cannot say why a fact was never written down, so the absence
@@ -3593,6 +3604,14 @@ def _run(argv=None) -> int:
             text_b = _read_log(args.baseline)
         except InputError as exc:
             print(f"diff: {exc}", file=sys.stderr)
+            return 2
+        if _looks_like_a_facts_file(text_b):
+            # Parsed as a log, a facts file's JSON lines are read as evidence strings, so the
+            # comparison ran on facts recovered from the serialisation and reported a table
+            # that looked like a measurement of both runs.
+            print(f"diff: {args.baseline} is a facts file, and --against already supplies the"
+                  f" other side's facts; put the two side by side, "
+                  f"`servediff diff {args.baseline} <other.json>`", file=sys.stderr)
             return 2
         if envsnap.is_snapshot(text_b):
             print("diff: --against compares a server log with recorded facts, not an env snapshot",
