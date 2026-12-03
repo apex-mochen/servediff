@@ -1560,6 +1560,20 @@ def _facts_from_json(path: Path) -> dict[str, Fact] | None:
     a codec named instead of the gzip.
     """
     try:
+        if path.is_dir():
+            print(f"diff: {path} is a directory: --against wants the one facts file "
+                  f"`servediff show --json <log>` writes; a directory of logs goes on the "
+                  f"other side, `servediff diff <dir> --against facts.json`", file=sys.stderr)
+            return None
+        if path.stat().st_size == 0:
+            # `--against empty.log` answered `not JSON: Expecting value: line 1 column 1
+            # (char 0)`, a decoder's line number for a file with no bytes at all.
+            print(f"diff: {path}: the file is empty — --against wants the facts file "
+                  f"`servediff show --json <log>` writes", file=sys.stderr)
+            return None
+    except OSError:
+        pass
+    try:
         data = _unwrap_container(path.read_bytes(), path)
     except OSError as exc:
         print(f"diff: {path}: {exc}", file=sys.stderr)

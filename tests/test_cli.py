@@ -4203,6 +4203,32 @@ def test_a_broken_facts_file_keeps_the_parsers_own_words(tmp_path, capsys):
     assert "not JSON" in err
     assert "is a server log" not in err
 
+
+def test_an_empty_facts_file_is_named_empty_not_a_json_error(tmp_path, capsys):
+    # `--against empty.log` answered `not JSON: Expecting value: line 1 column 1 (char 0)` —
+    # a decoder's line number for a file with no bytes in it, which reads as corruption.
+    older = tmp_path / "older.log"
+    older.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    empty = tmp_path / "facts.json"
+    empty.write_text("", encoding="utf-8")
+    assert servediff.main(["diff", str(older), "--against", str(empty)]) == 2
+    err = capsys.readouterr().err
+    assert "the file is empty" in err
+    assert "Expecting value" not in err
+    assert "show --json" in err  # the hint names the right verb
+
+
+def test_a_directory_on_the_against_side_says_where_it_belongs(tmp_path, capsys):
+    older = tmp_path / "older.log"
+    older.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    folder = tmp_path / "logs"
+    folder.mkdir()
+    assert servediff.main(["diff", str(older), "--against", str(folder)]) == 2
+    err = capsys.readouterr().err
+    assert "is a directory" in err
+    assert "servediff diff <dir> --against facts.json" in err
+
+
 def test_every_fact_survives_a_file_every_line_of_which_carries_a_process_tag():
     # vLLM's --prefix (and `docker compose logs --prefix`) writes `(APIServer pid=263) ` in
     # front of every line. Before the tag was stripped, such a file parsed as empty: the env
