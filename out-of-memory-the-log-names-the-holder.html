@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>torch.OutOfMemoryError: CUDA out of memory — the line already names the holder</title>
+<meta name="description" content="The most-searched OOM in vLLM is the one where the person is sure there is room. The post this log comes from is titled, in Chinese, &quot;why won&#x27;t it start when the VRAM is enough&quot; — vLLM 0.9.0, TP4, a Qwen model, a 95 GiB ">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/out-of-memory-the-log-names-the-holder.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="torch.OutOfMemoryError: CUDA out of memory — the line already names the holder">
+<meta property="og:description" content="The most-searched OOM in vLLM is the one where the person is sure there is room. The post this log comes from is titled, in Chinese, &quot;why won&#x27;t it start when the VRAM is enough&quot; — vLLM 0.9.0, TP4, a Qwen model, a 95 GiB ">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/out-of-memory-the-log-names-the-holder.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="torch.OutOfMemoryError: CUDA out of memory — the line already names the holder">
+<meta name="twitter:description" content="The most-searched OOM in vLLM is the one where the person is sure there is room. The post this log comes from is titled, in Chinese, &quot;why won&#x27;t it start when the VRAM is enough&quot; — vLLM 0.9.0, TP4, a Qwen model, a 95 GiB ">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>torch.OutOfMemoryError: CUDA out of memory — the line already names the holder</h1>
+<p>The most-searched OOM in vLLM is the one where the person is sure there is room. The post
+this log comes from is titled, in Chinese, <em>"why won't it start when the VRAM is enough"</em> —
+vLLM 0.9.0, TP4, a Qwen model, a 95 GiB card
+(<a href="https://discuss.vllm.ai/t/1234">discuss.vllm.ai/t/1234</a>, 2025-07-30).</p>
+<p>Here is the line that ended it, verbatim, one 622-character log line (wrapped here):</p>
+<pre><code>(VllmWorker rank=3 pid=445621) ERROR 07-30 15:07:33 [multiproc_executor.py:487]
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 768.00 MiB. GPU 3 has a total
+capacity of 95.00 GiB of which 600.06 MiB is free. Process 3617065 has 94.41 GiB memory in
+use. Of the allocated memory 93.14 GiB is allocated by PyTorch, and 3.39 MiB is reserved by
+PyTorch but unallocated. If reserved but unallocated memory is large try setting
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation
+for Memory Management (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+</code></pre>
+<p>Six numbers and a <code>PYTORCH_CUDA_ALLOC_CONF</code> hint. One of them answers the question the title
+asks. servediff keeps five:</p>
+<table>
+<thead>
+<tr>
+<th>fact</th>
+<th>value</th>
+<th>what it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>torch.oom_device</code></td>
+<td><code>3</code></td>
+<td>the card that ran out</td>
+</tr>
+<tr>
+<td><code>torch.oom_total_gib</code></td>
+<td><code>95.00</code></td>
+<td>its capacity</td>
+</tr>
+<tr>
+<td><code>torch.oom_free_mib</code></td>
+<td><code>600.06</code></td>
+<td>what was left at the moment of the request</td>
+</tr>
+<tr>
+<td><code>torch.oom_requested_mib</code></td>
+<td><code>768.0</code></td>
+<td>what the allocator asked for</td>
+</tr>
+<tr>
+<td><code>torch.oom_holder_gib</code></td>
+<td><code>94.41</code></td>
+<td>what <code>Process 3617065</code> was already holding</td>
+</tr>
+</tbody>
+</table>
+<h2>The arithmetic that ends the thread</h2>
+<p>600.06 MiB free, 768.00 MiB wanted: short by <strong>167.94 MiB</strong>. Meanwhile one process holds
+<strong>94.41 of the 95.00 GiB</strong>. This is not a <code>gpu_memory_utilization</code> that was set too high, and
+tuning the KV cache fraction cannot fix it — the card is already occupied by something that
+is not this run. The trailing advice in the message (<code>expandable_segments:True</code>) is about
+fragmentation, and the numbers say fragmentation is not the problem: only 3.39 MiB is
+reserved-but-unallocated.</p>
+<p>That reading is the entire point of pulling the line apart. As text it is one long sentence
+whose last clause points at PyTorch's allocator documentation; as five facts it is a
+statement about who holds the GPU.</p>
+<h2>What two of these logs differ in</h2>
+<p>Because the numbers are facts, two OOM runs on the same box compare directly:</p>
+<pre><code>servediff diff before.log after.log
+</code></pre>
+<p>and rows like <code>torch.oom_free_mib 1 842.19 → 600.06</code> or <code>torch.oom_holder_gib &lt;absent&gt; →
+94.41</code> say whether a leftover worker grew between the two, which is invisible when you read
+each log on its own and see the same sentence twice.</p>
+<h2>What this page does not say</h2>
+<ul>
+<li><strong>Which</strong> process <code>3617065</code> is. The PID is in the message and servediff does not keep it as
+  a fact — a PID means nothing across two runs anyway.</li>
+<li>Whether that holder is a previous vLLM worker that never exited, a co-tenant, or the
+  parent process of this run. The log does not distinguish them, so no tool can.</li>
+<li>What to kill, or whether <code>expandable_segments</code> would have helped. The numbers bound the
+  answer (167.94 MiB short, 94.41 GiB held), they do not give the cause.</li>
+</ul>
+<p>The log block is <code>tests/fixtures/vllm-forum-2025-07/qwen-vram-enough-but-oom.log</code>, extracted
+from the forum's public JSON API. Six assertions on these facts are in <code>test_cli.py</code>
+(<code>test_a_vram_is_enough_thread_names_the_process_holding_the_card</code>), including the one that
+pins the absence: <code>"oom_holder_pid" not in f</code>.</p>
+</body>
+</html>
