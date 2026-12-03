@@ -21,7 +21,6 @@ import os
 import shutil
 import subprocess
 import sys
-import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -104,8 +103,21 @@ def main() -> int:
         print("wheel: show --markdown did not render a table", file=sys.stderr)
         return 1
 
+    # One log proves the wheel runs; the corpus proves it reads like the source tree does.
+    # Both gaps were real at 0.4.132: the release was accepted on `--version` alone, and
+    # the three commands had never run over all the logs from an installed copy.
+    proc = subprocess.run([sys.executable, str(repo / "tools" / "accept_wheel.py"),
+                           "--exe", str(bin_dir / "servediff"),
+                           "--corpus", str(repo / "tests" / "fixtures")],
+                          capture_output=True, text=True, timeout=900)
+    print(proc.stdout.strip())
+    if proc.returncode != 0:
+        print(proc.stderr.strip()[-1200:], file=sys.stderr)
+        print(f"wheel: corpus acceptance failed (exit {proc.returncode})", file=sys.stderr)
+        return 1
+
     print("wheel: version, first-run block, packaged demo, show/audit/repeats, --json, "
-          "explain, --evidence, --markdown all pass")
+          "explain, --evidence, --markdown, and the whole corpus all pass")
     return 0
 
 
