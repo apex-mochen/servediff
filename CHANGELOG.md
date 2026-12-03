@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.4.132
+
+Three facts the corpus could not read, and the capture they were missing.
+
+A startup that hangs prints the engine's broadcast watchdog and nothing from the offload worker,
+so "did the worker itself come up" was unanswerable: on vllm#54559 the PLE-offload worker
+registered, entered its loop and said ready at **11:33:31**, and the first wait began at
+**11:33:32**. One second. That sentence needed three lines no rule read:
+
+- `ple.registration` — the group the worker was built for: `Registrations complete
+  (dp_size=1, tp_size=2, layers=[…])` reads as `dp 1, tp 2`. The layer list is model-specific
+  and dropped.
+- `ple.busy_loop` — a marker: `Busy-loop started.` A hung startup that never prints it never got
+  a worker that could answer.
+- `ple.ready` — the worker's own claim: `Worker ready - 1 PleOffloadLayer(s)`.
+
+With those, `audit` reads that capture with **0 shapes worth a look**, so the capture itself now
+lives in the corpus (`tests/fixtures/vllm-issue-2026-12/54559-stall-after-oom-burst.log`, 102
+lines verbatim, LF-normalised, with `PROVENANCE-54559-stall.md`). That matters because 0.4.131's
+note bug was found on exactly this paste and the corpus held only two excerpts of the issue, so
+no test here could have caught it. It is now the fifth hang `stage_notes` speaks about, and the
+case invariant 13 is written against.
+
+Also: the `torch.oom` rule (index 182) no longer needs a synthetic line — the corpus hits it now,
+so `SYNTHETIC` in `test_rule_coverage.py` goes from 8 entries to 7.
+
+`pytest` 304, fact keys **305**, invariants 13/13 ok on **99 logs**. The 70-paste numbers are
+unchanged (worth-a-look 230, shapes 161, noise 2 995) — this paste was already one of the 70.
+
 ## 0.4.131
 
 A note that pointed at the wrong place: `show` said "the log stops after CUDA graph capture at

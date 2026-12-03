@@ -242,6 +242,9 @@ parallel.tp
 parallel.tp_exceeds_gpus
 parallel.world_size
 pd.warmup
+ple.busy_loop
+ple.ready
+ple.registration
 plugins.loaded
 quant.checkpoint_format
 quant.kernel.config

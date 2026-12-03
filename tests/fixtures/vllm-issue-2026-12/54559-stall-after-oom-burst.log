@@ -1,0 +1,102 @@
+[rank0]:[W831 11:33:26.640394862 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank1]:[W831 11:33:26.656669667 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 1 while trying to allocate 20971520 bytes (free: 11272192, total: 84974239744).
+[rank0]:[W831 11:33:26.660479888 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank1]:[W831 11:33:26.675222436 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 1 while trying to allocate 20971520 bytes (free: 11272192, total: 84974239744).
+[rank0]:[W831 11:33:26.675237616 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.693864196 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.702198258 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.713041045 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank1]:[W831 11:33:27.720463378 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 1 while trying to allocate 14680064 bytes (free: 11272192, total: 84974239744).
+[rank0]:[W831 11:33:27.732552202 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.741649383 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.757956397 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.769761192 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.787817752 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.797607531 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.814139005 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.826100350 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.834617271 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:27.424097444 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.734815860 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.745435427 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.754233578 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.766316772 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.774500054 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.793885762 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.809950047 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.830323323 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.843227135 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.849572262 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.858381792 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.866477755 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.874397417 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.882440630 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.890487943 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.898574885 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.906376358 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.914481461 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.922520963 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 9633792, total: 84974239744).
+[rank0]:[W831 11:33:28.958688775 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 14680064 bytes (free: 9633792, total: 84974239744).
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:33:28 model_runner.py:407] Model loading took 63.31 GiB memory and 197.415508 seconds
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:29 model_runner.py:407] Model loading took 63.31 GiB memory and 194.199283 seconds
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:33:29 connector.py:231] PleOffload: registered 1 PleOffloadLayer(s) (dp_rank=0, tp_rank=1, ipc_addr=ipc:///tmp/5d67594f-fcb0-4576-95cc-86cb4962b248): ['language_model.model.layers.1.ple.ple_embedding']
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:33:29 interface.py:915] Setting attention block size to 800 tokens to ensure that attention page size is >= mamba page size.
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:33:29 interface.py:939] Padding mamba page size by 0.25% to ensure that mamba page size and attention page size are exactly equal.
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:29 topk_topp_sampler.py:62] Using FlashInfer for top-p & top-k sampling.
+(PleOffloadWorker pid=616) INFO 08-31 11:33:29 worker.py:489] GPU worker 1 registered (dp_rank=0, tp_rank=1, layers=['language_model.model.layers.1.ple.ple_embedding']).
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:30 connector.py:231] PleOffload: registered 1 PleOffloadLayer(s) (dp_rank=0, tp_rank=0, ipc_addr=ipc:///tmp/5d67594f-fcb0-4576-95cc-86cb4962b248): ['language_model.model.layers.1.ple.ple_embedding']
+(PleOffloadWorker pid=616) INFO 08-31 11:33:30 worker.py:489] GPU worker 0 registered (dp_rank=0, tp_rank=0, layers=['language_model.model.layers.1.ple.ple_embedding']).
+(PleOffloadWorker pid=616) INFO 08-31 11:33:31 worker.py:576] Registrations complete (dp_size=1, tp_size=2, layers=['language_model.model.layers.1.ple.ple_embedding']).
+(PleOffloadWorker pid=616) INFO 08-31 11:33:31 worker.py:590] Busy-loop started.
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:31 worker.py:232] Worker ready - 1 PleOffloadLayer(s): ['language_model.model.layers.1.ple.ple_embedding']
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:31 interface.py:915] Setting attention block size to 800 tokens to ensure that attention page size is >= mamba page size.
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:31 interface.py:939] Padding mamba page size by 0.25% to ensure that mamba page size and attention page size are exactly equal.
+(EngineCore pid=260) INFO 08-31 11:33:31 torch_utils.py:262] Reducing Torch threads from 12 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(Worker_TP0_EP0 pid=356) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP0_EP0 pid=356) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP1_EP1 pid=408) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP1_EP1 pid=408) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP0_EP0 pid=356) [transformers] The `use_fast` parameter is deprecated and will be removed in a future version. Use `backend="torchvision"` instead of `use_fast=True`, or `backend="pil"` instead of `use_fast=False`.
+(Worker_TP1_EP1 pid=408) [transformers] The `use_fast` parameter is deprecated and will be removed in a future version. Use `backend="torchvision"` instead of `use_fast=True`, or `backend="pil"` instead of `use_fast=False`.
+(Worker_TP0_EP0 pid=356) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP0_EP0 pid=356) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP1_EP1 pid=408) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP1_EP1 pid=408) [transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:43 encoder_runner.py:120] Encoder cache will be initialized with a budget of 16384 tokens, and profiled with 1 image items of the maximum feature size.
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:34:22 backends.py:1094] Using cache directory: /root/.cache/vllm/torch_compile_cache/ec8c755e7c/rank_0_0/backbone for vLLM's torch.compile
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:34:22 backends.py:1155] Dynamo bytecode transform time: 11.01 s
+(EngineCore pid=260) INFO 08-31 11:34:32 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:34:42 backends.py:393] Compiling a graph for compile range (1, 2048) takes 18.86 s
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:34:51 backends.py:920] collected artifacts: 50 entries, 18 artifacts, 7201681 bytes total
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:34:51 decorators.py:708] saved AOT compiled function to /root/.cache/vllm/torch_compile_cache/torch_aot_compile/0c92dd17e34f1c3f7208f3037c6c50b2841f7c08cd7c04555115d40bce644f98/rank_0_0/model
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:34:51 monitor.py:53] torch.compile took 40.21 s in total
+(Worker_TP0_EP0 pid=356) /usr/local/lib/python3.12/dist-packages/triton/language/core.py:2284: UserWarning: tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.
+(Worker_TP0_EP0 pid=356)   warn("tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.")
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:34:52 backends.py:920] collected artifacts: 50 entries, 18 artifacts, 7201834 bytes total
+(Worker_TP1_EP1 pid=408) /usr/local/lib/python3.12/dist-packages/triton/language/core.py:2284: UserWarning: tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.
+(Worker_TP1_EP1 pid=408)   warn("tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.")
+(EngineCore pid=260) INFO 08-31 11:35:32 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:36:27 monitor.py:81] Initial profiling/warmup run took 96.19 s
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:36:29 gpu_worker.py:693] Available KV cache memory: 9.45 GiB
+(EngineCore pid=260) INFO 08-31 11:36:29 kv_cache_utils.py:2258] GPU KV cache size: 755,316 tokens, Maximum concurrency for 262,144 tokens per request: 2.88x
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:36:30 kernel_warmup.py:170] Skipping FlashInfer autotune because it is disabled.
+Capturing CUDA graphs (PIECEWISE):  98%|████████████████████████████████████████████████████████████████████████████████████████████████████████████▊  | 50/51 [01:00<00:01,  1.04s/it](EngineCore pid=260) INFO 08-31 11:37:30 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+Capturing CUDA graphs (PIECEWISE): 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████| 51/51 [01:03<00:00,  1.25s/it]
+Capturing CUDA graphs (FULL): 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 35/35 [00:20<00:00,  1.69it/s]
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:37:55 model_runner.py:953] Graph capturing finished in 85 secs, took 3.26 GiB
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:37:55 gpu_worker.py:919] Free memory on device (78.46/79.14 GiB) on startup. Desired GPU memory utilization is (0.95, 75.18 GiB). Actual usage is 64.46 GiB for consumed memory (weights + non-torch), 1.27 GiB for peak activation, and 3.26 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=6487509709` (6.04 GiB) to fit into requested memory, or `--kv-cache-memory=10009558528` (9.32 GiB) to fully utilize gpu memory. Current kv cache memory in use is 9.45 GiB.
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:37:55 model_runner.py:953] Graph capturing finished in 85 secs, took 3.26 GiB
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:37:55 gpu_worker.py:919] Free memory on device (78.46/79.14 GiB) on startup. Desired GPU memory utilization is (0.95, 75.18 GiB). Actual usage is 64.39 GiB for consumed memory (weights + non-torch), 1.27 GiB for peak activation, and 3.26 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=6569298637` (6.12 GiB) to fit into requested memory, or `--kv-cache-memory=10091347456` (9.4 GiB) to fully utilize gpu memory. Current kv cache memory in use is 9.53 GiB.
+(EngineCore pid=260) INFO 08-31 11:38:30 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:39:30 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:40:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:41:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:42:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:43:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:44:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:45:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:46:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:47:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:48:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:49:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore pid=260) INFO 08-31 11:50:31 shm_broadcast.py:801] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).

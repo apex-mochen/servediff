@@ -4560,9 +4560,32 @@ def test_corpus_stage_notes_only_speak_about_startups_that_stopped():
             assert not notes, f"{path.name} reported ready and was still called truncated"
         if notes:
             noted.add(path.name)
-    # The four hangs the corpus actually contains, and nothing else.
+    # The five hangs the corpus actually contains, and nothing else. The fifth is the capture
+    # this file's own note bug was found on: 102 lines, 16 waits, no ready line.
     assert noted == {"a2-stuck-on-shm-broadcast.log", "qwen35-nvfp4-mtp.log",
-                     "qwen36-35b-fp8-eager.log", "vllm-cpu-2x-epyc-9655.log"}
+                     "qwen36-35b-fp8-eager.log", "vllm-cpu-2x-epyc-9655.log",
+                     "54559-stall-after-oom-burst.log"}
+
+
+def test_the_ple_worker_says_it_came_up_before_the_engine_waits():
+    """vllm#54559: the PLE-offload worker was up one second before the first broadcast wait.
+
+    That sentence is the difference between "the worker never came up" and "the worker is up
+    and the engine still cannot reach it", and it needs three lines the corpus could not read
+    until this capture itself became a fixture: registration for `dp_size=1, tp_size=2`,
+    `Busy-loop started.`, and `Worker ready - 1 PleOffloadLayer(s)`.
+    """
+    log = FIX / "vllm-issue-2026-12" / "54559-stall-after-oom-burst.log"
+    f = facts_file(log)
+
+    assert f["ple.registration"].value == "dp 1, tp 2"
+    assert f["ple.busy_loop"].value == "started"
+    assert f["ple.ready"].value == "1 layer(s)"
+    # The markers at line 49-51, the first wait's line at 68: one second on the clock, and the
+    # ordering is what makes them say anything about the wait.
+    assert [line for line, _ in f["ple.registration"].evidence] == [49]
+    assert [line for line, _ in f["ple.ready"].evidence] == [51]
+    assert [line for line, _ in f["shm.broadcast_wait_s"].evidence] == [68]
 
 
 def test_sglang_hang_before_ready_is_told_where_it_stopped(tmp_path, capsys):

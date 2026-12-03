@@ -361,6 +361,27 @@ GLOSSARY: dict[str, Gloss] = {
         "the IPC address carries a per-run UUID and is dropped; the count is per rank, so a "
         "run that registers on tp0 but not tp1 shows as one value rather than one finding",
     ),
+    "ple.registration": Gloss(
+        "The PLE-offload worker's registration line, reduced to the group it was built for: "
+        "`Registrations complete (dp_size=1, tp_size=2, layers=['language_model…ple_embedding'])`.",
+        "two sizes",
+        "the layer list is model-specific and dropped; sizes here are the ple worker's own view, "
+        "so they can disagree with `parallel.*` when the worker was constructed for a subgroup",
+    ),
+    "ple.busy_loop": Gloss(
+        "A marker: the PLE-offload worker entered its busy loop (`Busy-loop started.`).",
+        "a label",
+        "a hung startup that never prints this never got a worker that could answer; the absence "
+        "is the fact, and the line's clock says when the worker became ready to receive",
+    ),
+    "ple.ready": Gloss(
+        "The PLE-offload worker's ready line, with the layer count it announces "
+        "(`Worker ready - 1 PleOffloadLayer(s)`).",
+        "a label and a layer count",
+        "this is the worker's own claim that it is up, printed before the engine's first "
+        "broadcast wait in vllm#54559 — it separates 'the worker never came up' from 'the worker "
+        "is up and the engine still cannot reach it'",
+    ),
     "dist.op_pairs": Gloss(
         "A p2p pairing dump: which local op number expects which peer op number "
         "(`rank 0: op 3020 paired with peer op 4000`).",
@@ -913,6 +934,9 @@ KNOWN_KEYS = frozenset((
     "parallel.tp",
     "parallel.tp_exceeds_gpus",
     "parallel.world_size",
+    "ple.busy_loop",
+    "ple.ready",
+    "ple.registration",
     "pd.warmup",
     "plugins.loaded",
     "quant.checkpoint_format",

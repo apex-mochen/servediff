@@ -1017,6 +1017,19 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     (re.compile(r"PleOffload: registered (\d+) PleOffloadLayer\(s\) \(dp_rank=\d+, "
                 r"tp_rank=(\d+), ipc_addr=ipc://\S+\)"),
      lambda m: [("transfer.ple_offload", f"{m[1]} layer(s), tp {m[2]}")]),
+    # The PLE-offload worker's own three startup markers. A startup that hangs prints the
+    # engine's broadcast watchdog and nothing from the worker, so "did the worker itself come
+    # up" is unanswerable from the watchdog alone: on vllm#54559 the worker registered, entered
+    # its loop and said ready at 11:33:31, and the first wait began at 11:33:32 — the worker
+    # was up and the engine still could not reach it. The registration line carries the group
+    # it was built for (dp_size/tp_size); the layer list is model-specific and dropped.
+    (re.compile(r"Registrations complete \(dp_size=(\d+), tp_size=(\d+), "
+                r"layers=\[[^\]]*\]\)"),
+     lambda m: [("ple.registration", f"dp {m[1]}, tp {m[2]}")]),
+    (re.compile(r"Busy-loop started\."),
+     lambda m: [("ple.busy_loop", "started")]),
+    (re.compile(r"Worker ready - (\d+) PleOffloadLayer\(s\)"),
+     lambda m: [("ple.ready", f"{m[1]} layer(s)")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

@@ -81,11 +81,6 @@ SYNTHETIC = {
         "ImportError: libcudart.so.12: cannot open shared object file: No such file or directory",
         {"kernel.missing_lib": "libcudart.so.12"},
     ),
-    182: (
-        "torch.OutOfMemoryError: memory allocation failed with OOM on device 0 while trying "
-        "to allocate 2147483648 bytes (free: 1024, total: 81529)",
-        {"torch.oom_device": 0, "torch.oom_requested_mib": 2048},
-    ),
     195: (
         "Disable prefill CUDA graph because cudagraph_mode is FULL",
         {"cuda_graph.prefill": "disabled"},
