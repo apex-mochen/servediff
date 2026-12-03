@@ -953,8 +953,12 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   line names the holder — 94.41 of 95.00 GiB already taken, 768 MiB wanted from the 600
   left — and servediff keeps five numbers out of it, deliberately not the pid —
   [writeups/out-of-memory-the-log-names-the-holder.md](https://github.com/apex-mochen/servediff/blob/main/writeups/out-of-memory-the-log-names-the-holder.md)
-- A pasted print(f"...: ValueError: {e}") line was read as a startup failure — a diff reporting a death that never happened. The tell is the unexpanded field, and it is now invariant five of twelve:  [writeups/the-line-that-lied.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-line-that-lied.md)
+- A pasted print(f"...: ValueError: {e}") line was read as a startup failure — a diff reporting a death that never happened. The tell is the unexpanded field, and it is now invariant five of thirteen:  [writeups/the-line-that-lied.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-line-that-lied.md)
   shows which of those differences are the base image and which two are worth a second look.
+- A note said "the log stops at line 89" about a 102-line paste; line 89 was a memory-sizing
+  suggestion and thirteen more warnings followed it. Three of the four such notes in the corpus
+  pointed at a line the file passes through, and the shape is now invariant thirteen —
+  [writeups/the-note-that-pointed-at-the-wrong-line.md](https://github.com/apex-mochen/servediff/blob/main/writeups/the-note-that-pointed-at-the-wrong-line.md)
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
   error string it is about.
