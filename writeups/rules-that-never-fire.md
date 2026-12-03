@@ -1,18 +1,18 @@
-# Fourteen rules that never fired
+# Eleven rules that never fired
 
 > From the tool: `pip install servediff` — then `servediff show run.log` answers the same question about your log, with line numbers.
 
-`servediff` reads a startup log with a table of 203 regular expressions. Each one is
+`servediff` reads a startup log with a table of 240 regular expressions. Each one is
 paired with the fact it emits: `Using (\S+) attention backend` becomes
 `backend.attention`, `Capturing CUDA graphs \(([^)]+)\)` becomes `cuda_graph.captured`.
 The table is the parser. If a pattern is wrong, the fact is simply absent — and "absent"
 is the answer the tool gives for a hundred legitimate reasons.
 
-So: which of the 203 have ever matched a line of the corpus? Until today, nothing said.
+So: which of the 240 have ever matched a line of the corpus? Until today, nothing said.
 
 ```
 $ python tools/rule_coverage.py --repo .
-74 log(s), 6809 line(s), 203 rule(s)
+99 log(s), 6962 line(s), 240 rule(s)
  64        0  Memory after warmup: ([\d.]+) GiB free, ...
 133        0  We must use the `spawn` multiprocessing start method
 158        0  Using (Eagle\d*) auxiliary layers from config: (.+)$
@@ -20,37 +20,34 @@ $ python tools/rule_coverage.py --repo .
 160        0  argument '(\w+)' currently has no effect in [\w ]+frontend, ignoring
 164        0  CUDA error \((.+?)\): (.+)$
 171        0  FlashInfer resolved query dtypes: (.+)$
-173        0  Worker proc .+? died unexpectedly
 176        0  Module (\S+) was found but failed to import
 177        0  ImportError: (\S+): cannot open shared object file
-182        0  memory allocation failed with OOM on device (\d+) while trying to allocate ...
 195        0  Disable prefill CUDA graph because
 199        0  Capture cuda graph end\. Time elapsed: ([\d.]+) s
-201        0  \) ERROR .*\[multiproc_executor\.py:\d+\] WorkerProc hit an exception
-189 rule(s) fired, 14 never matched a line of this corpus
+229 rule(s) fired, 11 never matched a line of this corpus
 ```
 
-Fourteen. Most of them were written for a message a real server prints when something has
-gone wrong: a CUDA illegal-memory-access line, a `libcudart.so` that would not import, a
-`Module ... was found but failed to import`, `Worker proc ... died unexpectedly`, the `spawn`
-start-method warning, `Disable prefill CUDA graph because`. A few are ordinary lines whose
-exact wording no paste here happens to contain — an Eagle auxiliary-layer count, a draft
-model length being overridden, `FlashInfer resolved query dtypes`.
+Eleven. Three of them are written for a message a server prints only after something has
+already gone wrong: a CUDA `illegal memory access`, a `libcudart.so` that would not import,
+a `Module ... was found but failed to import`. The other eight are ordinary lines whose exact
+wording no paste here happens to contain — the after-warmup memory line, the `spawn`
+start-method warning, an Eagle auxiliary-layer count, a draft model length being overridden,
+the Rust frontend's ignored-`argument` notice, `FlashInfer resolved query dtypes`,
+`Disable prefill CUDA graph because` and `Capture cuda graph end`.
 
-Those are exactly the lines people paste into bug reports when their server will not start.
-The corpus is seventy-four startup logs collected from public issues — and not one of them
-happened to fail in those fourteen particular ways. The rule that reads a CUDA OOM has
-never been run against a CUDA OOM.
+The first three are exactly the lines people paste into bug reports when their server will not
+start, and none of them has happened in this corpus: the rule that reads a CUDA illegal memory
+access has never been run against one.
 
 A rule that never fires is indistinguishable, from the outside, from a rule that works.
 Both produce no fact on every log you have. The difference only shows up on the one log
 that needed it, where one of them silently prints nothing.
 
-## Same count, different membership
+## Two ways the number moves, and only one of them means a rule got tested
 
-Fourteen is also what this file said when it was written, which is worth being careful
-about: the set changed underneath the number. The pair that reads *your KV cache does not
-fit* — positions 66 and 67 — are gone from the list, because
+The first: membership changes while the count stays put. The pair that reads *your KV cache
+does not fit* — positions 66 and 67 as the table then stood — left the list while it still
+read fourteen, because
 [vllm#71142](https://github.com/vllm-project/vllm/issues/71142) pasted this into a public
 issue:
 
@@ -64,8 +61,15 @@ One physical line, three numbers, and now three rules fire on real output instea
 synthetic line: `kv_cache.needed_gib 3.35`, `kv_cache.available_gib 3.18`,
 `model.max_len_fit 34112`. That paste lives in the corpus as
 `tests/fixtures/vllm-issue-2026-12/71142-qwen3-nvfp4-kv-shortfall.log`, with its provenance
-next to it. Meanwhile new rules arrived already dead, so the total did not move. A count is
-not evidence that the gap is closing; the names are.
+next to it. New rules kept arriving already dead, so three leaving did not move the total.
+
+The second: the count itself falls, and that is the reading worth trusting. Three failure
+rules sat in the fourteen until pastes for exactly those failures landed in the corpus:
+`Worker proc ... died unexpectedly` now fires on `49101-torchstore-exception-header.log`,
+`WorkerProc hit an exception` on `51297-rfc3339-prefixed-traceback.log`, and the OOM
+allocation line on the 39 `memory allocation failed with OOM on device 0` lines inside
+`54559-stall-after-oom-burst.log`. Fourteen became eleven for that reason and no other. A
+count is not evidence that the gap is closing; the names are.
 
 ## What the tool does
 
@@ -80,7 +84,7 @@ a parallel regex loop would.
 ## Keeping the gap honest
 
 Counting the gap is half the job. The other half is that the gap must not grow quietly, so
-`tests/test_rule_coverage.py` holds one synthetic line for each of the fourteen — written
+`tests/test_rule_coverage.py` holds one synthetic line for each of the eleven — written
 from the message the rule was built for, not from the regex:
 
 ```
@@ -112,4 +116,4 @@ You can still add the rule. You cannot add it dead.
   plus the set equality test above.
 - `tests/fixtures/vllm-issue-2026-12/71142-qwen3-nvfp4-kv-shortfall.log` — the paste that
   moved three rules off the list.
-- No version bump: the shipped parser is unchanged. 276 tests pass on this tree.
+- No version bump: the shipped parser is unchanged. 309 tests pass on this tree.

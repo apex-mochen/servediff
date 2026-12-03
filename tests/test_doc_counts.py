@@ -24,10 +24,24 @@ AT_LEAST_AGREED = 5
 
 def test_quoted_counts_match_the_tool():
     argv = [sys.executable, str(ROOT / "tools" / "check_doc_counts.py"), *map(str, DOCS),
-            "--logs", str(ROOT / "tests" / "fixtures"), "--exe", sys.executable]
+            "--logs", str(ROOT / "tests" / "fixtures"), "--exe", sys.executable,
+            "--repo", str(ROOT)]
     out = subprocess.run(argv, capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
     tail = out.stdout.strip().splitlines()[-1]
     assert "0 disagreed" in tail, tail
     agreed = int(tail.split(" agreed")[0].split()[-1])
     assert agreed >= AT_LEAST_AGREED, "only %d claim(s) could be checked:\n%s" % (agreed, out.stdout)
+
+
+def test_quoted_corpus_counts_are_checked_too():
+    """`N log(s), M line(s), K rule(s)` drifts whenever a fixture or a rule lands."""
+    argv = [sys.executable, str(ROOT / "tools" / "check_doc_counts.py"),
+            str(ROOT / "writeups" / "rules-that-never-fire.md"),
+            "--logs", str(ROOT / "tests" / "fixtures"), "--exe", sys.executable,
+            "--repo", str(ROOT)]
+    out = subprocess.run(argv, capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr
+    corpus = [ln for ln in out.stdout.splitlines() if " corpus " in ln]
+    assert corpus, out.stdout
+    assert corpus[0].startswith("ok"), corpus[0]

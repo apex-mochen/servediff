@@ -105,9 +105,9 @@ in the paste. The write-up shows the reading, with line numbers.
 Install from PyPI. A different, unrelated tool also uses the name `servediff` in a
 third-party Homebrew tap; the `pip install servediff` package is this one.
 
-The measurement this project is built on — seventy-four startup logs pasted into public bug
-reports, nothing the parser cannot read — is one command in a checkout, and it answers for
-every log with one line each:
+The measurement this project is built on — ninety-nine startup logs, most of them excerpts
+copied out of public issue threads, and not one the parser cannot read — is one command in a
+checkout, and it answers for every log with one line each:
 
 ```bash
 servediff audit tests/fixtures      # a directory audits every log inside it, rotations included
@@ -120,7 +120,7 @@ read — bzip2, xz, zstd — is named and exits 2 rather than being left out of 
 That corpus is the one the rules were written against, so it can always be made to pass.
 The test that matters is output the rules have never seen: `tests/fixtures/held-out-2026-10/`
 (eight pastes), `tests/fixtures/held-out-2026-11/` (five), and
-`tests/fixtures/held-out-2026-11b/` (eighteen), all collected straight from vLLM and
+`tests/fixtures/held-out-2026-11b/` (seventeen), all collected straight from vLLM and
 SGLang issues with their issue numbers in a `PROVENANCE.md` beside them.
 
 Sixteen further pastes from the same issues are kept in `samples/not-startup-logs/` and are
@@ -925,8 +925,8 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   [writeups/empty-corpus-passes-the-gate.md](https://github.com/apex-mochen/servediff/blob/main/writeups/empty-corpus-passes-the-gate.md)
   shows the green result that measured nothing, and the CI step it broke first.
 - A rule that never fires looks exactly like a rule that works: both answer "no fact"
-  on every log you have. Of the 203 rules in the table, 189 fire somewhere in the 74-log
-  corpus and 14 do not —
+  on every log you have. Of the 240 rules in the table, 229 fire somewhere in the 99-log
+  corpus and 11 do not —
   [writeups/rules-that-never-fire.md](https://github.com/apex-mochen/servediff/blob/main/writeups/rules-that-never-fire.md)
   measures which.
 - An Ascend hang is not four warnings but one sequence: four collectives giving up within 23
@@ -1043,10 +1043,11 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   The "two ways to say the same thing" checks are the shape that shipped in 0.4.107 and
   0.4.108, rotations is 0.4.109's, and each fails on the code from before its fix.
 - `python tools/rule_coverage.py --repo .` — walks every log in the corpus through the same
-  matching path `parse()` uses and counts, per rule position, how many lines matched. **189
-  of 203 rules fire somewhere in the corpus; the other 14 are named** — rules written for
-  error messages no paste here contains (CUDA OOM, a `.so` that would not import, a worker
-  that died). `tests/test_rule_coverage.py` holds one synthetic line per unreached rule and
+  matching path `parse()` uses and counts, per rule position, how many lines matched. **229
+  of 240 rules fire somewhere in the corpus; the other 11 are named** — rules written for
+  error messages no paste here contains (a CUDA illegal memory access, a `.so` that would not
+  import, a module that was found but failed to import). `tests/test_rule_coverage.py` holds
+  one synthetic line per unreached rule and
   fails if a new rule has neither a corpus hit nor such a line, so a rule cannot be added
   dead.
 - `python tools/check_wheel.py --repo . --out <dir>` — builds the wheel, installs it in a
