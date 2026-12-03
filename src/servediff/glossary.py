@@ -375,12 +375,14 @@ GLOSSARY: dict[str, Gloss] = {
         "is the fact, and the line's clock says when the worker became ready to receive",
     ),
     "ple.ready": Gloss(
-        "The PLE-offload worker's ready line, with the layer count it announces "
-        "(`Worker ready - 1 PleOffloadLayer(s)`).",
+        "The ready line the engine-side TP worker prints once the PLE-offload worker has "
+        "registered, with the layer count it received (`Worker ready - 1 PleOffloadLayer(s)`).",
         "a label and a layer count",
-        "this is the worker's own claim that it is up, printed before the engine's first "
-        "broadcast wait in vllm#54559 — it separates 'the worker never came up' from 'the worker "
-        "is up and the engine still cannot reach it'",
+        "the speaker is the TP worker (`Worker_TP0_EP0 pid=356` in vllm#54559), not the "
+        "`PleOffloadWorker pid=616` that logged the registrations — two processes, one claim, so "
+        "read the pid before quoting it; it is printed before the engine's first broadcast wait, "
+        "which separates 'no worker ever came up' from 'the worker is up and the engine still "
+        "cannot reach it'",
     ),
     "dist.op_pairs": Gloss(
         "A p2p pairing dump: which local op number expects which peer op number "

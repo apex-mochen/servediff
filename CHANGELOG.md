@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.133
+
+One sentence in `explain` named the wrong process.
+
+The `ple.ready` gloss read "the worker's own claim that it is up". That line is not printed by
+the offload worker: in vllm#54559 `Worker ready - 1 PleOffloadLayer(s)` comes from
+`Worker_TP0_EP0 pid=356` — the engine-side TP worker, once the registration arrived — while
+`Registrations complete` and `Busy-loop started.` come from `PleOffloadWorker pid=616`. Two
+processes, one claim. A reader quoting the gloss would have attributed pid 356 to the offload
+worker, in the thread where the pids are the whole argument.
+
+The gloss now names the speaker and says to read the pid before quoting it. A new test,
+`tests/test_glossary_speakers.py`, takes the speaker from the capture itself: it finds the line,
+matches the `(Worker_TP…_EP…|PleOffloadWorker) pid=` prefix, and asserts the gloss names that
+process — the old wording ("own claim") fails it.
+
+The 0.4.132 release body carried the same sentence; it has been corrected there too.
+
 ## 0.4.132
 
 Three facts the corpus could not read, and the capture they were missing.
@@ -14,7 +32,8 @@ registered, entered its loop and said ready at **11:33:31**, and the first wait 
   and dropped.
 - `ple.busy_loop` — a marker: `Busy-loop started.` A hung startup that never prints it never got
   a worker that could answer.
-- `ple.ready` — the worker's own claim: `Worker ready - 1 PleOffloadLayer(s)`.
+- `ple.ready` — the worker's own claim: `Worker ready - 1 PleOffloadLayer(s)`. (Corrected in
+  0.4.133: the line is printed by the engine-side TP worker, not by the offload worker.)
 
 With those, `audit` reads that capture with **0 shapes worth a look**, so the capture itself now
 lives in the corpus (`tests/fixtures/vllm-issue-2026-12/54559-stall-after-oom-burst.log`, 102
