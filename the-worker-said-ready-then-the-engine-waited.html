@@ -33,6 +33,9 @@ nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:
   font-size:.9rem; }
 nav a { margin-right:1rem; }
 ul.index li { margin:.5rem 0; }
+footer.run { margin-top:3rem; padding-top:1rem; border-top:1px solid #ddd;
+  font-size:.9rem; color:#555; }
+footer.run p { margin:.3rem 0; }
 </style>
 </head>
 <body>
@@ -102,5 +105,13 @@ capture itself is in the corpus (<code>tests/fixtures/vllm-issue-2026-12/54559-s
 <pre><code>servediff show 54559-stall-after-oom-burst.log
 servediff audit --max-shapes 0 54559-stall-after-oom-burst.log   # 0 shapes worth a look
 </code></pre>
+<footer class="run">
+<p><strong>servediff</strong> reads a vLLM or SGLang startup log and reports what the server
+actually did — every setting it printed, with the line it came from. Install:
+<code>pip install servediff</code></p>
+<p>On the log you already have: <code>servediff show serve.log</code>. Two runs:
+<code>servediff diff before.log after.log</code>. Two recordings months apart:
+<code>servediff diff older.json newer.json</code>.</p>
+</footer>
 </body>
 </html>

@@ -33,6 +33,9 @@ nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:
   font-size:.9rem; }
 nav a { margin-right:1rem; }
 ul.index li { margin:.5rem 0; }
+footer.run { margin-top:3rem; padding-top:1rem; border-top:1px solid #ddd;
+  font-size:.9rem; color:#555; }
+footer.run p { margin:.3rem 0; }
 </style>
 </head>
 <body>
@@ -384,5 +387,13 @@ counters and layout are the tool's real output), and the 0.28/0.30 53-row pair i
 <code>writeups/wsl-uva-028-vs-030.md</code> instead of being re-run here. The numbers in the #54559 section
 come from <code>servediff show</code> on the reporter's log and match <code>ISSUE-54559-analysis.md</code>. Both analyses
 live in the repository, and both threads remain open.</em></p>
+<footer class="run">
+<p><strong>servediff</strong> reads a vLLM or SGLang startup log and reports what the server
+actually did — every setting it printed, with the line it came from. Install:
+<code>pip install servediff</code></p>
+<p>On the log you already have: <code>servediff show serve.log</code>. Two runs:
+<code>servediff diff before.log after.log</code>. Two recordings months apart:
+<code>servediff diff older.json newer.json</code>.</p>
+</footer>
 </body>
 </html>

@@ -33,6 +33,9 @@ nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:
   font-size:.9rem; }
 nav a { margin-right:1rem; }
 ul.index li { margin:.5rem 0; }
+footer.run { margin-top:3rem; padding-top:1rem; border-top:1px solid #ddd;
+  font-size:.9rem; color:#555; }
+footer.run p { margin:.3rem 0; }
 </style>
 </head>
 <body>
@@ -115,5 +118,13 @@ That file audits to zero shapes worth a look.</p>
 <p>One limit worth stating: this says the budget was reset, not why 2048 was chosen. The value
 comes from the spec config and the model's max context; the log reports the result, and only a
 second run with a different <code>--max-num-batched-tokens</code> tells you whether the reset is binding.</p>
+<footer class="run">
+<p><strong>servediff</strong> reads a vLLM or SGLang startup log and reports what the server
+actually did — every setting it printed, with the line it came from. Install:
+<code>pip install servediff</code></p>
+<p>On the log you already have: <code>servediff show serve.log</code>. Two runs:
+<code>servediff diff before.log after.log</code>. Two recordings months apart:
+<code>servediff diff older.json newer.json</code>.</p>
+</footer>
 </body>
 </html>
