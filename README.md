@@ -945,6 +945,10 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   shows that table and the note that now names the horizon instead.
 - A `collect_env` dump is a log too, and two of them differ in twenty-three places at once —
   [writeups/an-env-dump-is-a-log-too.md](https://github.com/apex-mochen/servediff/blob/main/writeups/an-env-dump-is-a-log-too.md)
+- The same 70 pastes, counted by *setting* instead of by line: 36 of them print a
+  shared-memory broadcast stall, the counts run 1 to 49 and the accumulated waits to 2940 s,
+  and one paste in the middle of that range is a run that never rendezvoused —
+  [writeups/half-of-these-pastes-stall-on-a-broadcast.md](https://github.com/apex-mochen/servediff/blob/main/writeups/half-of-these-pastes-stall-on-a-broadcast.md)
   shows which of those differences are the base image and which two are worth a second look.
 - The same notes as a plain web page: <https://apex-mochen.github.io/servediff/> —
   generated from `writeups/*.md` by `tools/build_site.py`, each page titled with the exact
