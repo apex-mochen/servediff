@@ -28,7 +28,7 @@ output and can be re-run on its own.
 | `sglang-48911.log` | sgl-project/sglang#48911 | 2026-11-06T14:00:29Z | 49 |
 | `sglang-48913.log` | sgl-project/sglang#48913 | 2026-11-06T14:00:37Z | 53 |
 | `sglang-48917.log` | sgl-project/sglang#48917 | 2026-11-06T14:05:02Z | 59 |
-| `sglang-48919.log` | sgl-project/sglang#48919 | 2026-11-06T14:10:41Z | 49 |
+| `sglang-48919-source-snippet.txt` | sgl-project/sglang#48919 | 2026-11-06T14:10:41Z | 49 |
 | `sglang-48930.log` | sgl-project/sglang#48930 | 2026-11-06T16:55:32Z | 84 |
 | `sglang-49123.log` | sgl-project/sglang#49123 | 2026-11-08T03:00:19Z | 195 |
 | `sglang-49129.log` | sgl-project/sglang#49129 | 2026-11-08T04:47:00Z | 46 |
@@ -57,6 +57,12 @@ It is not a random sample of log space, and it cannot show that the noise table 
 every shape. It is one month's worth of what people pasted into these two repositories,
 read with the rules that existed before it arrived — which is the only property that
 matters for the test that uses it.
+
+One file here is not a log. `sglang-48919-source-snippet.txt` is the 49-line Python test
+snippet that issue #48919 pasted instead of server output, kept with its original name and
+a `.txt` extension so the corpus stays a corpus of logs. It is the regression material for
+`servediff` refusing to read a `print(f"…: ValueError: {e}")` line as a startup failure:
+until 0.4.130 that file reported `startup: failed` with `{e}` as the error text.
 
 ### Pastes moved out of this collection (0.4.96)
 

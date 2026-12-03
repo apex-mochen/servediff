@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.4.130
+
+A false positive, found while generating the error index: a pasted *source line* was read as
+a startup failure. No rule changes, no new facts — one guard, one regression test, and one
+fixture moved out of the corpus because it is not a log.
+
+What it read before:
+
+`sglang#48919` pasted 49 lines of a Python test snippet instead of server output. Two of
+them are
+
+```
+except ValueError as e:
+    print(f"compressed-tensors: ValueError: {e}")
+```
+
+and the second matched the exception rule. `servediff show` on that file printed
+`startup: failed` and `startup.error: ValueError: {e}")` — an unexpanded f-string, quoted
+as if a server had raised it. A diff against another file would then report a death that
+never happened, which is the one class of error this tool cannot afford.
+
+What it does now:
+
+- An exception value containing an unexpanded brace field (`{e}`, `{exc}`, `{msg}`) is not
+  read as an error at all. A real exception message never contains one; a printed template
+  always does. The guard sits where `startup.error` is emitted, so it also stops `startup`
+  from flipping to `failed`.
+- `sglang-48919` leaves the corpus: it is now
+  `tests/fixtures/held-out-2026-11b/sglang-48919-source-snippet.txt`, kept with its
+  provenance and used as the regression material for the guard, because a corpus test that
+  requires every file to read something cannot hold a file whose correct reading is nothing.
+
+New page: `errors.html`, one section per startup failure string in the corpus, built from
+the fixtures rather than typed, so a rule change cannot leave a stale error text on the site.
+
+No change to the 70-paste numbers (worth-a-look 230, shapes 161, noise 2 995) — that file
+was never part of them. `pytest` 303, fact keys 302, invariants ok on 98 logs.
+
 ## 0.4.129
 
 A build log, an expert swap and a kernel-launch cascade, read down to the lines that actually say

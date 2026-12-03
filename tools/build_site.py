@@ -69,6 +69,49 @@ def page(title: str, body: str, description: str, canonical: str, root: str = ".
 """
 
 
+def issue_link(rel: str) -> str | None:
+    """A fixture lands on its own thread only when the path says so.
+
+    `vllm-issue-2026-*/51297-*.log` is a paste from vllm issue 51297 by construction;
+    `sglang-48919.log` is not evidence that 48919 is an issue number anywhere, so it gets
+    no link rather than a guessed one.
+    """
+    parts = rel.replace("\\", "/").split("/")
+    if len(parts) < 2:
+        return None
+    parent, name = parts[-2:]
+    m = re.match(r"(\d{4,6})-", name)
+    if parent.startswith("vllm-issue-") and m:
+        return f"https://github.com/vllm-project/vllm/issues/{m.group(1)}"
+    return None
+
+
+def startup_errors():
+    """Distinct `startup.error` strings in the fixture corpus, with what else each log says."""
+    from servediff import cli
+
+    seen: dict[str, list[tuple[str, str, str]]] = {}
+    for log in sorted((ROOT / "tests" / "fixtures").rglob("*.log")):
+        rel = str(log.relative_to(ROOT / "tests" / "fixtures"))
+        try:
+            parsed = cli.parse(log.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            continue
+        facts = parsed.get("facts", parsed)
+        err = facts.get("startup.error")
+        if err is None:
+            continue
+        values = getattr(err, "values", [])
+        version = getattr(facts.get("engine.version"), "value", "")
+        arch = getattr(facts.get("model.architecture"), "value", "")
+        if isinstance(arch, list):
+            arch = " / ".join(str(a) for a in arch)
+        for v in values:
+            text = str(v)
+            seen.setdefault(text, []).append((rel, str(version), str(arch)))
+    return sorted(seen.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+
+
 def first_paragraph(text: str) -> str:
     for block in text.split("\n\n"):
         b = block.strip()
@@ -134,6 +177,48 @@ def main() -> int:
     notes.append(("What each fact key means",
                   "facts.html",
                   "Every key servediff prints, with what it counts and what it does not tell you."))
+
+    # The page the module docstring is about: one entry per startup failure the corpus
+    # actually contains, written under the failure's own string. Built from the fixtures
+    # rather than typed, so a rule change cannot leave a stale error text on the site.
+    errors = startup_errors()
+    parts = ["<h1>vLLM and SGLang startup errors, by their own string</h1>",
+             "<p>Each heading below is an error string exactly as it appears in a log that "
+             "is in this repository's fixture corpus, taken from a public thread. Under it: "
+             "which run produced it, and the settings servediff reads out of the same log. "
+             "Two runs with the same failure text can still differ everywhere else, which is "
+             "what makes the pair worth diffing.</p>",
+             "<p>This page does not explain the causes. It tells you which logs show the "
+             "string and what else is in them.</p>",
+             "<ul class=\"index\">"]
+    for i, (err, _) in enumerate(errors):
+        anchor = f"e{i}-" + re.sub(r"[^a-z0-9]+", "-", err.lower())[:50].strip("-")
+        parts.append(f'<li><a href="#{anchor}"><code>{html.escape(err)}</code></a></li>')
+    parts.append("</ul>")
+    for i, (err, rows) in enumerate(errors):
+        anchor = f"e{i}-" + re.sub(r"[^a-z0-9]+", "-", err.lower())[:50].strip("-")
+        parts.append(f'<h2 id="{anchor}"><code>{html.escape(err)}</code></h2>')
+        parts.append("<ul>")
+        for path, version, arch in rows:
+            link = issue_link(path)
+            where = (f'<a href="{link}">{html.escape(path)}</a>' if link
+                     else html.escape(path))
+            extra = ", ".join(x for x in (version, arch) if x)
+            parts.append(f"<li>{where}" + (f' <span class="note">({html.escape(extra)})</span>'
+                                           if extra else "") + "</li>")
+        parts.append("</ul>")
+    errs = "\n".join(parts)
+    (OUT / "errors.html").write_text(
+        page("vLLM and SGLang startup errors, by their own string",
+             errs,
+             "Startup failure strings as they appear in real vLLM and SGLang logs, with the "
+             "run that produced each and the settings in the same log.",
+             "https://apex-mochen.github.io/servediff/errors.html"),
+        encoding="utf-8")
+    print(f"errors.html: {len(errs)} chars, {len(errors)} distinct strings")
+    notes.append(("Startup errors, by their own string",
+                  "errors.html",
+                  "Every startup failure string in the corpus, under the string itself."))
 
     items = "\n".join(
         f'<li><a href="{s}">{html.escape(t)}</a><br><span class="note">{html.escape(d)}</span></li>'

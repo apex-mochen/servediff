@@ -15,6 +15,10 @@ def facts(name: str) -> dict:
     return servediff.parse((FIX / name).read_text(encoding="utf-8"))["facts"]
 
 
+def facts_file(path: Path) -> dict:
+    return servediff.parse(path.read_text(encoding="utf-8"))["facts"]
+
+
 def changed(a: str, b: str) -> dict:
     rows = servediff.diff(servediff.parse((FIX / a).read_text()), servediff.parse((FIX / b).read_text()))
     return {r["key"]: (r["baseline"], r["candidate"]) for r in rows if r["status"] != "same"}
@@ -960,7 +964,10 @@ def test_a_third_month_of_pastes_finds_nothing_either(capsys):
     # pasted along with collect_env.
     held = FIX / "held-out-2026-11b"
     logs = sorted(held.glob("*.log"))
-    assert len(logs) == 18, logs
+    # 17 of the batch's 28 files, and 0 shapes: since 0.4.38 the count has been zero because
+    # the rules learned the `[conda]` inventory. The 18th, sglang-48919, was a pasted test
+    # snippet rather than a log and now sits in the directory as a `.txt` regression fixture.
+    assert len(logs) == 17, logs
     assert servediff.main(["audit", str(held)]) == 0
     out = capsys.readouterr().out
     assert f"{len(logs)} log(s): 0 with shapes worth a look" in out
@@ -3661,6 +3668,21 @@ def test_the_oldest_log_in_the_corpus_still_yields_its_rank_line():
     assert f["backend.attention"].value == "Flash Attention (V1 engine)"
     assert f["weights.format"].value == "'*.safetensors'"
     assert f["weights.download_s"].value == 17.724022
+
+
+def test_a_pasted_source_line_is_not_a_startup_failure():
+    # sglang#48919 pasted a 49-line test snippet instead of server output. One line is
+    # `print(f"compressed-tensors: ValueError: {e}")`, which matched the exception rule and
+    # made an unlucky diff report `startup: failed` with `{e}` as the error text. An
+    # exception message cannot contain an unexpanded field, so the placeholder is the tell.
+    snippet = Path("tests/fixtures/held-out-2026-11b/sglang-48919-source-snippet.txt")
+    f = facts_file(snippet)
+    assert "startup" not in f
+    assert "startup.error" not in f
+
+    # The same shape without the placeholder is a real failure and still reads as one.
+    f = facts("vllm-crash-traceback.log")
+    assert f["startup.error"].value == "RuntimeError: UVA is not available"
 
 
 def test_a_vram_is_enough_thread_names_the_process_holding_the_card():

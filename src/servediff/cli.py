@@ -1268,6 +1268,11 @@ _TYPOGRAPHIC = ("\u2018", "\u2019", "\u201c", "\u201d", "\u2013", "\u2014")
 # which keeps prose that happens to start with a parenthetical out of it.
 _PROC_TAG = re.compile(r"^\(([A-Za-z0-9_.\-]{1,40})(?: pid=\d+)?\)[ \t]+")
 
+# An exception message cannot contain an unexpanded f-string field. When one does, the
+# "exception" is source code someone pasted, and reading it as a failure invents a death
+# that never happened.
+_PLACEHOLDER = re.compile(r"\{[A-Za-z_][A-Za-z_0-9]*(?::[^}]*)?\}")
+
 
 def _normalize(raw: str) -> str:
     """Strip colour, a bracketed timestamp, typographic punctuation, and a process tag — but
@@ -1351,6 +1356,13 @@ def parse(text: str) -> dict:
             match = pattern.search(line)
             if match:
                 for key, value in emit(match):
+                    # A pasted *source line* is not a failure: `print(f"…: ValueError: {e}")`
+                    # matches the exception rule and used to report `startup: failed` with the
+                    # unexpanded template as the error text (sglang#48919 pasted a test
+                    # snippet, not a log). A brace placeholder is the tell: a real exception
+                    # message never contains `{e}`.
+                    if key == "startup.error" and _PLACEHOLDER.search(value):
+                        continue
                     # Errors after the server reported ready (e.g. during shutdown) say
                     # nothing about how it started.
                     if key == "startup.error":
