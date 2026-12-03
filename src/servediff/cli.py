@@ -972,6 +972,51 @@ LINE_RULES: list[tuple[re.Pattern, callable]] = [
     # the API experimental -- two runs using different bases otherwise read the same.
     (re.compile(r"Initializing (\w+)\. This API is experimental"),
      lambda m: [("transfer.kv_connector", m[1])]),
+    # FlashInfer's all-reduce, in the three lines that say how it was set up: the backend it
+    # picked, the workspace it built, and -- when the build fails -- that it failed. The ninja
+    # log that follows is read as noise, but the linker error inside it is a value here because
+    # it is the only line that names the cause (vllm#57423's `-lcudart`).
+
+    (re.compile(r"\[flashinfer_all_reduce\.py:\d+\] Initialized FlashInfer Allreduce (.+?) "
+                r"workspace with backend=(\w+)"),
+     lambda m: [("kernel.flashinfer_allreduce", f"{m[1].strip()} on backend {m[2]}")]),
+    (re.compile(r"\[flashinfer_all_reduce\.py:\d+\] Failed to initialize FlashInfer All Reduce "
+                r"workspace: (.+)$"),
+     lambda m: [("kernel.flashinfer_allreduce", f"failed: {m[1].strip()}")]),
+    (re.compile(r"\] /usr/bin/ld: cannot find (-l\w+)"),
+     lambda m: [("kernel.flashinfer_allreduce", f"ld: cannot find {m[1]}")]),
+    (re.compile(r"\[flashinfer_all_reduce\.py:\d+\] Failed to initialize FlashInfer Allreduce "
+                r"(.+?) workspace with backend=(\w+)"),
+     lambda m: [("kernel.flashinfer_allreduce", f"{m[1].strip()} failed on backend {m[2]}")]),
+    (re.compile(r"\[allreduce_rms_fusion\.py:\d+\] Failed to initialize Flashinfer allreduce "
+                r"workspace\. (.+?) will be disabled"),
+     lambda m: [("kernel.flashinfer_allreduce", f"disabled: {m[1].strip()}")]),
+    # A worker that died with a reason in its own line rather than behind a `multiproc_executor`
+    # prefix (`rank 1: WorkerProc hit an exception: drafter kernel load failed`, vllm#60928).
+    (re.compile(r"rank (\d+): WorkerProc hit an exception: (.+)"),
+     lambda m: [("startup.error", f"{m[2].strip()} (rank {m[1]})")]),
+    # A p2p send/recv pairing dump: which local op number expects which peer op number. It only
+    # appears when the pairing is being checked, and a mismatch is the hang (vllm#60928).
+    (re.compile(r"^rank (\d+): op (\d+) paired with peer op (\d+)$"),
+     lambda m: [("dist.op_pairs", f"rank {m[1]} op {m[2]} to peer {m[3]}")]),
+    # The Ascend kernel-launch cascade: the submit call's return code, then the host-argument
+    # launch failing with the reason HCCL gave. Six more lines restate the same failure one
+    # layer at a time, and each of them is noise below (vllm#70943).
+    (re.compile(r"Failed to submit kernel task, retCode=(0x\w+)"),
+     lambda m: [("hccl.kernel_submit", f"retCode {m[1]}")]),
+    (re.compile(r"rtsLaunchKernelWithHostArgs execution failed, reason=([^\[]+)\[FUNC"),
+     lambda m: [("hccl.kernel_submit", f"launch failed: {m[1].strip()}")]),
+    # Which decode path the DSA indexer took, and the two switches that decided it -- the
+    # difference between two runs otherwise identical (vllm#49101 flattening on, #48809 off).
+    (re.compile(r"DSA indexer decode path: use_flattening=(\w+) \(next_n=(\d+), "
+                r"use_fp4_indexer_cache=(\w+)\)"),
+     lambda m: [("kernel.dsa_indexer",
+                 f"use_flattening {m[1]}, next_n {m[2]}, fp4 cache {m[3]}")]),
+    # How many PLE layers this rank registered and the tp rank that registered them. The IPC
+    # address carries a per-run UUID and is dropped (vllm#54559).
+    (re.compile(r"PleOffload: registered (\d+) PleOffloadLayer\(s\) \(dp_rank=\d+, "
+                r"tp_rank=(\d+), ipc_addr=ipc://\S+\)"),
+     lambda m: [("transfer.ple_offload", f"{m[1]} layer(s), tp {m[2]}")]),
 ]
 
 # Arguments that mean the same thing in both engines, mapped to one name.

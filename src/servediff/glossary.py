@@ -327,6 +327,47 @@ GLOSSARY: dict[str, Gloss] = {
         "CUDA_LAUNCH_BLOCKING=1, `TORCH_USE_CUDA_DSA`) is the same four lines on every such "
         "paste and is read as noise, so this line is the only one that says which fault it was",
     ),
+    "kernel.flashinfer_allreduce": Gloss(
+        "Whether FlashInfer's all-reduce workspace was built at startup, and what stopped it: "
+        "`Failed to initialize FlashInfer All Reduce workspace: Ninja build failed`, the linker "
+        "line inside that build (`ld: cannot find -lcudart`), or the norm-fusion workspace "
+        "failing on a backend.",
+        "a build outcome",
+        "the flags still say flashinfer all-reduce is on: the fallback happens silently, so this "
+        "key is the only place a run that lost the fused path is visible -- compare it against "
+        "`backend.allreduce_flashinfer`, which only records what was selected",
+    ),
+    "kernel.dsa_indexer": Gloss(
+        "Which decode path the DSA (DeepSeek sparse attention) indexer took, and the two switches "
+        "behind it: `use_flattening=True (next_n=8, use_fp4_indexer_cache=False)`.",
+        "booleans and a next_n",
+        "`use_flattening` changes which kernel runs for the same flags, so two runs differing "
+        "here are not comparable on decode latency; `next_n` is how many speculative positions "
+        "the path was planned for, not what was served",
+    ),
+    "hccl.kernel_submit": Gloss(
+        "The Ascend kernel-launch failure at its source: the submit call's return code "
+        "(`retCode=0x7180003`) and the host-argument launch's reason (`hccl other error`, acl "
+        "status 507001).",
+        "a return code and a reason",
+        "the return code is the Ascend-specific one, so it will not match a CUDA error name; "
+        "`hccl other error` is a bucket, and the operator the device was inside is what narrows "
+        "it (`hccl.device_error` / `hccl.dispatch_timeout`)",
+    ),
+    "transfer.ple_offload": Gloss(
+        "How many PLE (per-layer embedding) layers this tp rank registered and which rank did it: "
+        "`PleOffload: registered 1 PleOffloadLayer(s) (dp_rank=0, tp_rank=1, ipc_addr=ipc:///tmp/…)`.",
+        "a layer count and a tp rank",
+        "the IPC address carries a per-run UUID and is dropped; the count is per rank, so a "
+        "run that registers on tp0 but not tp1 shows as one value rather than one finding",
+    ),
+    "dist.op_pairs": Gloss(
+        "A p2p pairing dump: which local op number expects which peer op number "
+        "(`rank 0: op 3020 paired with peer op 4000`).",
+        "op numbers",
+        "these are the communication op ids, not CUDA stream ids; a mismatched pairing is what "
+        "the dump exists to expose, and a matching one says the send/recv table agrees",
+    ),
     "kernel.custom_allreduce_graphs": Gloss(
         "How many captured CUDA graph addresses the custom all-reduce registered at startup "
         "(`Registering 0 cuda graph addresses`), once per worker.",
@@ -704,6 +745,7 @@ KNOWN_KEYS = frozenset((
     "cuda_graph.pool_gib",
     "cuda_graph.profiling",
     "engine",
+    "dist.op_pairs",
     "dist.store_error",
     "engine.git_sha",
     "engine.init_s",
@@ -713,6 +755,7 @@ KNOWN_KEYS = frozenset((
     "env.hip",
     "hccl.device_error",
     "hccl.dispatch_timeout",
+    "hccl.kernel_submit",
     "hccl.notify_wait",
     "env.lib.flashinfer_cubin",
     "env.lib.flashinfer_jit_cache",
@@ -808,6 +851,8 @@ KNOWN_KEYS = frozenset((
     "jit.warmup_s",
     "kernel.flashinfer_autotune",
     "kernel.cuda_error",
+    "kernel.dsa_indexer",
+    "kernel.flashinfer_allreduce",
     "kernel.custom_allreduce_graphs",
     "kernel.ir_op.fused_add_rms_norm",
     "kernel.ir_op.gelu_and_mul_sparse",
@@ -910,6 +955,7 @@ KNOWN_KEYS = frozenset((
     "transfer.kv_connector",
     "transfer.nixl_backend",
     "transfer.offloading_spec",
+    "transfer.ple_offload",
     "transfer.register_error",
     "transfer.staging_buffer_mib",
     "transfer.staging_buffers",

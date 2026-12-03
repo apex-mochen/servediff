@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.129
+
+A build log, an expert swap and a kernel-launch cascade, read down to the lines that actually say
+something. On the same 70 pastes: worth-a-look **324 → 230**, shapes 200 → 161.
+
+What is now a fact:
+
+- `kernel.flashinfer_allreduce` — whether FlashInfer's all-reduce workspace was built at startup
+  and what stopped it: `Failed to initialize FlashInfer All Reduce workspace: Ninja build failed`,
+  the linker line inside that build (`ld: cannot find -lcudart`), the norm-fusion workspace
+  failing on a backend, and `disabled: Flashinfer allreduce-norm fusion will be disabled`
+  (vllm#44985). The flags still say all-reduce is on — the fallback is silent.
+- `hccl.kernel_submit` — the Ascend launch failure at its source: `retCode 0x7180003` and
+  `launch failed: hccl other error` (acl status 507001 follows). Six more lines restate the same
+  failure one layer down (vllm#70943).
+- `kernel.dsa_indexer` — `use_flattening True, next_n 8, fp4 cache False`: which decode path the
+  DSA indexer took, and the two switches behind it (vllm#49101 on, #48809 off).
+- `transfer.ple_offload` — how many PLE layers a rank registered, per tp rank; the IPC address
+  carries a per-run UUID and is dropped (vllm#54559).
+- `dist.op_pairs` — which local op number expects which peer op (`rank 0: op 3020 to peer 4000`),
+  the p2p pairing dump (vllm#60928).
+
+Also read: `startup.error` now takes a worker's own sentence (`rank 1: WorkerProc hit an
+exception: drafter kernel load failed`), which the `multiproc_executor`-prefixed rule missed.
+
+What is now noise: the whole ninja build log, including when it arrives under
+`multiproc_executor.py` rather than the flashinfer module; the three remaining Ascend cascade
+lines that only restate `aclrt` statuses; EPLB's `Rearranging experts …` / `Rearranged experts  …
+in 1.30 s` bracket (a duration that moves per run); the PLE worker's twin of the registration
+line; the JIT-compile warning whose only content is "first run may take a while"; the wrapped
+second half of the HCCL notify message; a `root:host#` shell prompt; and `exit codes: [0, 0]`.
+
+Five verbatim fixtures with `PROVENANCE-*.md`, including the one thing this tranche cannot claim:
+that a `0x7180003` return code means the same fault on every Ascend generation.
+
 ## 0.4.128
 
 The Ascend device's own report, read as a fact rather than 21 serial numbers. On the same 70

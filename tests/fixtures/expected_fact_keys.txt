@@ -72,6 +72,7 @@ cuda_graph.captures
 cuda_graph.mode
 cuda_graph.pool_gib
 cuda_graph.profiling
+dist.op_pairs
 dist.store_error
 engine
 engine.git_sha
@@ -172,11 +173,14 @@ gpu.utilization_effective
 gpu.utilization_to_match_kv_cache
 hccl.device_error
 hccl.dispatch_timeout
+hccl.kernel_submit
 hccl.notify_wait
 jit.monitor_mode
 jit.warmup_s
 kernel.cuda_error
 kernel.custom_allreduce_graphs
+kernel.dsa_indexer
+kernel.flashinfer_allreduce
 kernel.flashinfer_autotune
 kernel.ir_op.fused_add_rms_norm
 kernel.ir_op.gelu_and_mul_sparse
@@ -279,6 +283,7 @@ transfer.custom_mem_pool
 transfer.kv_connector
 transfer.nixl_backend
 transfer.offloading_spec
+transfer.ple_offload
 transfer.register_error
 transfer.staging_buffer_mib
 transfer.staging_buffers

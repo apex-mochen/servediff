@@ -1,0 +1,9 @@
+(jf_vllm) root:tw_eval# CUDA_VISIBLE_DEVICES=3,4 python cv_eval.py
+(Worker_TP0 pid=2952888) INFO 06-09 01:33:06 [qwen_gdn_linear_attn.py:228] Using FlashInfer GDN prefill kernel (requested=auto, head_k_dim=None).
+(Worker_TP0 pid=2952888) WARNING 06-09 01:33:06 [qwen_gdn_linear_attn.py:235] FlashInfer GDN prefill is JIT-compiled; first run may take a while. Set --gdn-prefill-backend triton to skip JIT.
+(Worker_TP0 pid=2952888) INFO 06-09 01:33:21 [flashinfer_all_reduce.py:111] Auto-selected flashinfer allreduce backend: trtllm
+(Worker_TP0 pid=2952888) WARNING 06-09 01:36:04 [flashinfer_all_reduce.py:74] Failed to initialize FlashInfer All Reduce workspace: Ninja build failed. Ninja output:
+(Worker_TP0 pid=2952888) WARNING 06-09 01:36:04 [flashinfer_all_reduce.py:74] [1/1] c++ /work/HHRI-AI/root_cache/flashinfer/0.6.11.post2/90a/cached_ops/trtllm_comm/csrc_trtllm_allreduce.cuda.o /work/HHRI-AI/root_cache/flashinfer/0.6.11.post2/90a/cached_ops/trtllm_comm/csrc_trtllm_allreduce_fusion.cuda.o /work/HHRI-AI/root_cache/flashinfer/0.6.11.post2/90a/cached_ops/trtllm_comm/csrc_trtllm_moe_allreduce_fusion.cuda.o -shared -L/work/HHRI-AI/anaconda/envs/vllm_gemma4/lib64 -L/work/HHRI-AI/anaconda/envs/vllm_gemma4/lib64/stubs -lcudart -lcuda -o /work/HHRI-AI/root_cache/flashinfer/0.6.11.post2/90a/cached_ops/trtllm_comm/trtllm_comm.so
+(Worker_TP0 pid=2952888) WARNING 06-09 01:36:04 [flashinfer_all_reduce.py:74] /usr/bin/ld: cannot find -lcudart: No such file or directory
+(Worker_TP0 pid=2952888) WARNING 06-09 01:36:04 [flashinfer_all_reduce.py:156] Failed to initialize FlashInfer Allreduce norm fusion workspace with backend=trtllm
+(Worker_TP0 pid=2952888) WARNING 06-09 01:36:04 [allreduce_rms_fusion.py:820] Failed to initialize Flashinfer allreduce workspace. Flashinfer allreduce-norm fusion will be disabled.

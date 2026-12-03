@@ -1,0 +1,4 @@
+(Worker_TP1_EP1 pid=408) INFO 08-31 11:33:29 connector.py:231] PleOffload: registered 1 PleOffloadLayer(s) (dp_rank=0, tp_rank=1, ipc_addr=ipc:///tmp/5d67594f-fcb0-4576-95cc-86cb4962b248): ['language_model.model.layers.1.ple.ple_embedding']
+(PleOffloadWorker pid=616) INFO 08-31 11:33:29 worker.py:489] GPU worker 1 registered (dp_rank=0, tp_rank=1, layers=['language_model.model.layers.1.ple.ple_embedding']).
+(Worker_TP0_EP0 pid=356) INFO 08-31 11:33:30 connector.py:231] PleOffload: registered 1 PleOffloadLayer(s) (dp_rank=0, tp_rank=0, ipc_addr=ipc:///tmp/5d67594f-fcb0-4576-95cc-86cb4962b248): ['language_model.model.layers.1.ple.ple_embedding']
+(PleOffloadWorker pid=616) INFO 08-31 11:33:30 worker.py:489] GPU worker 0 registered (dp_rank=0, tp_rank=0, layers=['language_model.model.layers.1.ple.ple_embedding']).

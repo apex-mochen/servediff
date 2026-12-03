@@ -100,11 +100,11 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 
 ## Where it landed
 
-| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 | 0.4.126 | 0.4.127 | 0.4.128 |
-|---|---|---|---|---|---|---|---|
-| lines worth a look | 1 077 | 1 053 | 753 | 623 | 524 | 402 | **324** |
-| distinct shapes | 351 | — | 284 | 252 | 228 | 214 | **200** |
-| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 | 2 867 | 2 911 | 2 932 |
+| | 0.4.122 | 0.4.123 | 0.4.124 | 0.4.125 | 0.4.126 | 0.4.127 | 0.4.128 | 0.4.129 |
+|---|---|---|---|---|---|---|---|---|
+| lines worth a look | 1 077 | 1 053 | 753 | 623 | 524 | 402 | 324 | **230** |
+| distinct shapes | 351 | — | 284 | 252 | 228 | 214 | 200 | **161** |
+| lines classified noise | 2 401 | 2 401 | 2 701 | 2 810 | 2 867 | 2 911 | 2 932 | 2 995 |
 
 The 524 left after 0.4.126 were what the sample really contains. A keyword sweep over the 623
 this tranche started from — not a claim about correctness, just a first sort — put 270 in
@@ -144,6 +144,13 @@ took Mooncake's registration failure to `transfer.register_error` (which ranks n
 the V2 runner's dropped request parameter to `serving.ignored_param`, custom all-reduce's
 `0 cuda graph addresses` and the connector base class. Noise: a Hugging Face class rename, the
 pin-buffer warmup triple, and the "Error task reported by the device stream" header.
+
+0.4.129 read two cascades down to their source lines: FlashInfer's all-reduce build (the
+`-lcudart` miss that killed it, with `backend.allreduce_flashinfer` still saying `trtllm`) and the
+Ascend kernel-launch failure (`retCode 0x7180003`, `hccl other error`, acl 507001), plus the DSA
+indexer's `use_flattening` switch, PLE registration per tp rank and the p2p op-pairing table.
+Noise: the ninja build log under either module prefix, EPLB's rearrange bracket, the PLE worker's
+twin registration line, `exit codes: [0, 0]`.
 
 Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is `audit.unread_samples()` then `audit.split()` — note that `unread()` alone returns

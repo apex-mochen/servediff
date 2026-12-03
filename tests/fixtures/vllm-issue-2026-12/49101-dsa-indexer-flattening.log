@@ -1,0 +1,1 @@
+(Worker_TP0 pid=10048) INFO 07-19 14:31:15 [indexer.py:297] DSA indexer decode path: use_flattening=True (next_n=8, use_fp4_indexer_cache=False)

@@ -171,6 +171,45 @@ NOISE = (
     # The header that introduces the device-side detail read above; every word of it is in the
     # `hccl.device_error` line that follows.
     re.compile(r"^Error task reported by the device stream\.\[FUNC:"),
+    # The Ascend kernel-launch cascade, layer by layer: `kernel launch submit failed` says what
+    # `Failed to submit kernel task, retCode=…` already said, `aclrtLaunchKernelWithHostArgs
+    # failed: 507001` adds only the acl status, `OpExecCache run fail.` and `This is an error in
+    # DynamicQuant launch aicore` name the same submission from further inside. The two facts
+    # (`hccl.kernel_submit` retCode and reason) are above them.
+    re.compile(r"^kernel launch submit failed\.\[FUNC:"),
+    re.compile(r"^aclrtLaunchKernelWithHostArgs failed: \d+"),
+    re.compile(r"^Kernel launch from cache failed\.$"),
+    re.compile(r"^OpExecCache run fail\.$"),
+    re.compile(r"^This is an error in DynamicQuant launch aicore$"),
+    # A ninja build log being replayed through the vLLM logger: compile lines, the linker's
+    # output, and the bare "." line that ends a chunk. It is replayed under two prefixes
+    # (`flashinfer_all_reduce.py` when the all-reduce build fails, `multiproc_executor.py` for
+    # the sampling op), so the patterns match the build-log text rather than the prefix.
+    re.compile(r"ninja: (?:Entering directory|build stopped: subcommand failed)"),
+    re.compile(r"\] \[\d+/\d+\] "),
+    re.compile(r"\] FAILED: \[code="),
+    re.compile(r"\] c\+\+ \S+\.(?:o|so|cc|cu)(?: |$)"),
+    re.compile(r"\] collect\d+: error: ld returned \d+ exit status"),
+    re.compile(r"\] \.$"),
+    # The PLE worker's side of a registration whose GPU-worker line (`PleOffload: registered N
+    # PleOffloadLayer(s)`) is the fact, and EPLB's rearrange bracket, whose duration moves per
+    # run: start marker, end marker and seconds all restate one operation.
+    re.compile(r"worker\.py:\d+\] GPU worker \d+ registered \(dp_rank=\d+, tp_rank=\d+, layers=\["),
+    re.compile(r"\[eplb_state\.py:\d+\] Rearranging experts"),
+    re.compile(r"\[eplb_state\.py:\d+\] Rearranged experts"),
+    # A JIT-compiled kernel warning whose only content is that the first run is slow, with the
+    # flag that would skip it; which kernel was picked is the `kernel.gdn_prefill` fact above.
+    re.compile(r"\[qwen_gdn_linear_attn\.py:\d+\] FlashInfer GDN prefill is JIT-compiled"),
+    # The continuation half of the HCCL notify-wait message, split across two lines by the
+    # framework: its operator details (`remote rank`, `notify id`, `stage`) are already in
+    # `hccl.notify_wait`, and `communicator: none` adds no rank.
+    re.compile(r"^ring-\w+\]; communication operator information: "),
+    # A shell prompt from the box side (`root:tw_eval# CUDA_VISIBLE_DEVICES=0,1 python
+    # cv_eval.py`), like the `$ ` form above: a command, not a server line.
+    re.compile(r"^\S+@\S*# |^root:[^ ]*# "),
+    # The launcher's own bookkeeping: which processes exited with what, printed beside the
+    # failure it does not explain.
+    re.compile(r"^exit codes: \[\d+(, \d+)*\]$"),
     # A wrapper script's own output, not the server's: the benchmark that launched vLLM
     # prints which config it is running. Auditing those lines finds no rule that could
     # ever read them, because they are not vLLM log lines.

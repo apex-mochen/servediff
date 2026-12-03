@@ -1,0 +1,8 @@
+    ring-NHR]; communication operator information: notify id:[0x0000000000001c5c], stage:[0], remote rank:[3]; communicator: none.
+      Failed to submit kernel task, retCode=0x7180003.[FUNC:InternalLaunchKernelSubmit][FILE:aix_stars.cc][LINE:462]
+      kernel launch submit failed.[FUNC:StreamLaunchKernelV2][FILE:aix_stars.cc][LINE:609]
+      rtsLaunchKernelWithHostArgs execution failed, reason=hccl other error[FUNC:FuncErrorReason][FILE:error_message_manage.cc][LINE:69]
+      aclrtLaunchKernelWithHostArgs failed: 507001
+      Kernel launch from cache failed.
+      OpExecCache run fail.
+      This is an error in DynamicQuant launch aicore

@@ -3429,6 +3429,41 @@ def test_the_ascend_device_report_is_one_fact_per_fault_kind():
     assert wait.endswith(")")
 
 
+def test_a_build_log_and_an_expert_swap_bracket_are_noise():
+    # Three things that read like findings and are not: a ninja build log replayed through the
+    # vLLM logger (it can arrive under either module prefix), EPLB's rearrange bracket -- start
+    # marker, end marker, and a duration that moves per run -- and the launcher's exit-code line.
+    from servediff import audit
+
+    for line in (
+        "(Worker_TP0 pid=2952888) WARNING 06-09 01:36:04 [flashinfer_all_reduce.py:74] [1/1] "
+        "c++ /work/cache/trtllm_comm/csrc_trtllm_allreduce.cuda.o -shared -lcudart -o out.so",
+        "(Worker_TP1 pid=2911594) ERROR 06-09 01:15:22 [multiproc_executor.py:962] ninja: Entering "
+        "directory `/work/cache/sampling'",
+        "(Worker_TP1 pid=2911594) ERROR 06-09 01:15:22 [multiproc_executor.py:962] ninja: build "
+        "stopped: subcommand failed.",
+        "(Worker_DP0_PP0_EP0) INFO 12-01 08:46:32 [eplb_state.py:996] Rearranging experts "
+        "(async mode) (profile)...",
+        "(Worker_DP0_PP0_EP0) INFO 12-01 08:46:34 [eplb_state.py:1140] Rearranged experts  "
+        "(profile)  in 1.30 s.",
+        "(PleOffloadWorker pid=616) INFO 08-31 11:33:30 worker.py:489] GPU worker 0 registered "
+        "(dp_rank=0, tp_rank=0, layers=['language_model.model.layers.1.ple.ple_embedding']).",
+        "exit codes: [0, 0]",
+    ):
+        assert audit.is_noise(line), line
+
+
+def test_the_flashinfer_allreduce_build_failure_keeps_its_cause():
+    # vllm#44985: the all-reduce workspace fails to build, the ninja log follows, and the only
+    # line that says why is the linker's. `kernel.flashinfer_allreduce` keeps the outcome and
+    # the cause; `backend.allreduce_flashinfer` (an older key) keeps what was selected.
+    f = facts("vllm-issue-2026-12/44985-flashinfer-allreduce-build.log")
+    values = f["kernel.flashinfer_allreduce"].value
+    assert "failed: Ninja build failed. Ninja output:" in values
+    assert "ld: cannot find -lcudart" in values
+    assert f["backend.allreduce_flashinfer"].value == "trtllm"
+
+
 def test_a_384_thread_cpu_forum_report_is_read_without_a_ready_line():
     # discuss.vllm.ai thread 2708: 384 threads, 1.5 TB RAM, and the poster sees two threads
     # busy. The paste is a fragment (no ready line), which is the normal shape of a forum

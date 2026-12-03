@@ -1,0 +1,5 @@
+rank 1: WorkerProc hit an exception: drafter kernel load failed
+rank 0: op 3020 paired with peer op 4000
+rank 1: op 4000 paired with peer op 3020
+rank 0: op 3021 paired with peer op 4001
+exit codes: [0, 0]
