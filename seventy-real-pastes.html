@@ -147,6 +147,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <th>0.4.126</th>
 <th>0.4.127</th>
 <th>0.4.128</th>
+<th>0.4.129</th>
 </tr>
 </thead>
 <tbody>
@@ -158,7 +159,8 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>623</td>
 <td>524</td>
 <td>402</td>
-<td><strong>324</strong></td>
+<td>324</td>
+<td><strong>230</strong></td>
 </tr>
 <tr>
 <td>distinct shapes</td>
@@ -168,7 +170,8 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>252</td>
 <td>228</td>
 <td>214</td>
-<td><strong>200</strong></td>
+<td>200</td>
+<td><strong>161</strong></td>
 </tr>
 <tr>
 <td>lines classified noise</td>
@@ -179,6 +182,7 @@ and latency together; dropped rope keys are a behaviour change, not a verbose wa
 <td>2 867</td>
 <td>2 911</td>
 <td>2 932</td>
+<td>2 995</td>
 </tr>
 </tbody>
 </table>
@@ -216,6 +220,12 @@ took Mooncake's registration failure to <code>transfer.register_error</code> (wh
 the V2 runner's dropped request parameter to <code>serving.ignored_param</code>, custom all-reduce's
 <code>0 cuda graph addresses</code> and the connector base class. Noise: a Hugging Face class rename, the
 pin-buffer warmup triple, and the "Error task reported by the device stream" header.</p>
+<p>0.4.129 read two cascades down to their source lines: FlashInfer's all-reduce build (the
+<code>-lcudart</code> miss that killed it, with <code>backend.allreduce_flashinfer</code> still saying <code>trtllm</code>) and the
+Ascend kernel-launch failure (<code>retCode 0x7180003</code>, <code>hccl other error</code>, acl 507001), plus the DSA
+indexer's <code>use_flattening</code> switch, PLE registration per tp rank and the p2p op-pairing table.
+Noise: the ninja build log under either module prefix, EPLB's rearrange bracket, the PLE worker's
+twin registration line, <code>exit codes: [0, 0]</code>.</p>
 <p>Reproduce it: any corpus of pastes works, since the audit reads text and nothing else. The
 split is <code>audit.unread_samples()</code> then <code>audit.split()</code> — note that <code>unread()</code> alone returns
 <em>all</em> unread lines, noise included, which is how I first reported 2 101 for a set that was

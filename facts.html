@@ -191,6 +191,14 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a count</p>
 <p>How many captured CUDA graph addresses the custom all-reduce registered at startup (`Registering 0 cuda graph addresses`), once per worker.</p>
 <p class="note">What it does not tell you: 0 is an answer, not a missing line: with no captured graph the decode step takes the un-captured all-reduce path, which is a different latency profile</p>
+<h3><code>kernel.dsa_indexer</code></h3>
+<p><strong>Measured in:</strong> booleans and a next_n</p>
+<p>Which decode path the DSA (DeepSeek sparse attention) indexer took, and the two switches behind it: `use_flattening=True (next_n=8, use_fp4_indexer_cache=False)`.</p>
+<p class="note">What it does not tell you: `use_flattening` changes which kernel runs for the same flags, so two runs differing here are not comparable on decode latency; `next_n` is how many speculative positions the path was planned for, not what was served</p>
+<h3><code>kernel.flashinfer_allreduce</code></h3>
+<p><strong>Measured in:</strong> a build outcome</p>
+<p>Whether FlashInfer&#x27;s all-reduce workspace was built at startup, and what stopped it: `Failed to initialize FlashInfer All Reduce workspace: Ninja build failed`, the linker line inside that build (`ld: cannot find -lcudart`), or the norm-fusion workspace failing on a backend.</p>
+<p class="note">What it does not tell you: the flags still say flashinfer all-reduce is on: the fallback happens silently, so this key is the only place a run that lost the fused path is visible -- compare it against `backend.allreduce_flashinfer`, which only records what was selected</p>
 <h3><code>kernel.tilelang_jit</code></h3>
 <p><strong>Measured in:</strong> kernel names</p>
 <p>The fused kernels TileLang compiled from source at startup, one value per kernel (&#x27;TileLang begins to compile kernel `mhc_pre_big_fuse_with_norm`&#x27;).</p>
@@ -371,6 +379,10 @@ ul.index li { margin:.5rem 0; }
 <p><strong>Measured in:</strong> a spec class name</p>
 <p>The offloading implementation behind that connector (`Creating offloading spec with name: CPUOffloadingSpec`) — CPU host memory in vLLM 0.34, rather than a disk tier.</p>
 <p class="note">What it does not tell you: the spec does not say how much was offloaded: the amount is in the memory split, and reading this line as &#x27;KV is on CPU now&#x27; overstates it</p>
+<h3><code>transfer.ple_offload</code></h3>
+<p><strong>Measured in:</strong> a layer count and a tp rank</p>
+<p>How many PLE (per-layer embedding) layers this tp rank registered and which rank did it: `PleOffload: registered 1 PleOffloadLayer(s) (dp_rank=0, tp_rank=1, ipc_addr=ipc:///tmp/…)`.</p>
+<p class="note">What it does not tell you: the IPC address carries a per-run UUID and is dropped; the count is per rank, so a run that registers on tp0 but not tp1 shows as one value rather than one finding</p>
 <h3><code>transfer.register_error</code></h3>
 <p><strong>Measured in:</strong> the ranks that failed</p>
 <p>A prefill worker that could not register itself with Mooncake&#x27;s bootstrap server (`Error registering engine_id=&#x27;…&#x27; dp_rank=0 tp_rank=1 pp_rank=1 addr=&#x27;tcp://…&#x27; with bootstrap server:`), printed once per rank that tries.</p>
