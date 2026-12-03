@@ -340,6 +340,60 @@ def check_diff_gz_matches_plain(repo, logs):
     return bad
 
 
+_LINE_CLAIM = re.compile(r"at line (\d+)(?: of (\d+))?")
+_ANY_LINE = re.compile(r"line (\d+)")
+_GAP_CLAUSE = re.compile(r"the (\d+) line\(s\) after it carry no fact")
+
+
+def claim_problem(note, real_lines):
+    """What is wrong with a note's line citations, or None.
+
+    0.4.130 said "the log stops after CUDA graph capture at line 89" about a 102-line paste:
+    line 89 was a KV-sizing line and thirteen more lines followed. The note named a place the
+    file passes through as the place it ends. So two things are checked: a cited line must
+    exist in the file, and a "the log stops after" note must either name the file's own length
+    and the gap, or be talking about the file's last line.
+    """
+    beyond = [n for n in (int(x) for x in _ANY_LINE.findall(note)) if n > real_lines]
+    if beyond:
+        return ("cites line %d in a %d-line file" % (beyond[0], real_lines), beyond[0])
+    if "the log stops after" not in note:
+        return None  # other notes cite lines without claiming where the file ends
+    m = _LINE_CLAIM.search(note)
+    if m is None:
+        return None
+    at = int(m.group(1))
+    total = int(m.group(2)) if m.group(2) else None
+    if total is not None and total != real_lines:
+        return ("says of %d, file has %d" % (total, real_lines), at)
+    if at < real_lines:
+        if total is None:
+            return ("%d line(s) after it and the note does not say so"
+                    % (real_lines - at), real_lines)
+        g = _GAP_CLAUSE.search(note)
+        if g is None or int(g.group(1)) != real_lines - at:
+            return ("gap clause says %s, gap is %d"
+                    % (g.group(1) if g else "nothing", real_lines - at), real_lines)
+    return None
+
+
+def check_note_lines(repo, logs):
+    """Every "stops at line N" note names a line the file really ends at."""
+    bad = []
+    for f in logs:
+        rc, out, _ = run_cli(repo, "show", f)
+        if rc == 2:
+            continue  # nothing recognised: not this check's business
+        real = len(open(f, "rb").read().splitlines())
+        for line in out.splitlines():
+            if not line.startswith("note:"):
+                continue
+            problem = claim_problem(line, real)
+            if problem is not None:
+                bad.append((f, problem[0], problem[1], line[:90]))
+    return bad
+
+
 CHECKS = [
     ("self-diff is empty", check_self_diff, "log(s)"),
     ("diff is symmetric", check_symmetry, "log(s)"),
@@ -353,6 +407,7 @@ CHECKS = [
     ("gz facts and plain facts agree", check_gz_facts_match_plain, "log(s)"),
     ("rotations are logs", check_rotations_are_logs, "log(s)"),
     ("diff on gz agrees with plain", check_diff_gz_matches_plain, "pair(s)"),
+    ("note lines fit the file", check_note_lines, "log(s)"),
 ]
 
 
