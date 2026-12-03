@@ -36,6 +36,9 @@ nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:
   font-size:.9rem; }
 nav a { margin-right:1rem; }
 ul.index li { margin:.5rem 0; }
+footer.run { margin-top:3rem; padding-top:1rem; border-top:1px solid #ddd;
+  font-size:.9rem; color:#555; }
+footer.run p { margin:.3rem 0; }
 """
 
 
@@ -64,6 +67,14 @@ def page(title: str, body: str, description: str, canonical: str, root: str = ".
 <body>
 <nav><a href="{root}/index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
 {body}
+<footer class="run">
+<p><strong>servediff</strong> reads a vLLM or SGLang startup log and reports what the server
+actually did — every setting it printed, with the line it came from. Install:
+<code>pip install servediff</code></p>
+<p>On the log you already have: <code>servediff show serve.log</code>. Two runs:
+<code>servediff diff before.log after.log</code>. Two recordings months apart:
+<code>servediff diff older.json newer.json</code>.</p>
+</footer>
 </body>
 </html>
 """
