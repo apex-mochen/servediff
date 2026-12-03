@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The line that lied: a pasted print(f&quot;…&quot;) read as a startup failure</title>
+<meta name="description" content="A diff tool has two ways to be wrong, and they are not equally bad.">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/the-line-that-lied.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="The line that lied: a pasted print(f&quot;…&quot;) read as a startup failure">
+<meta property="og:description" content="A diff tool has two ways to be wrong, and they are not equally bad.">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/the-line-that-lied.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The line that lied: a pasted print(f&quot;…&quot;) read as a startup failure">
+<meta name="twitter:description" content="A diff tool has two ways to be wrong, and they are not equally bad.">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>The line that lied: a pasted <code>print(f"…")</code> read as a startup failure</h1>
+<p>A diff tool has two ways to be wrong, and they are not equally bad.</p>
+<p>Missing a fact shows up as <code>&lt;absent&gt;</code> — visibly nothing, and the reader knows to go look
+themselves. Inventing one shows up as a normal row, indistinguishable from a value a server
+really printed. For a tool whose entire output is "here is what the log said", the second
+failure is the one that costs trust, and until this week <code>servediff</code> had it.</p>
+<h2>What it reported</h2>
+<p>sglang#48919 is not a server log. The reporter pasted 49 lines of a Python test snippet —
+weight-loading checks for compressed-tensors and ModelOpt NVFP4 — into the issue body. Two
+of those lines are</p>
+<pre><code>except ValueError as e:
+    print(f&quot;compressed-tensors: ValueError: {e}&quot;)
+</code></pre>
+<p>The second one matches the rule that reads an exception out of a log line: the line ends
+with <code>ValueError: …</code>, and the rule has no way to know it is a <code>print</code> statement rather than
+a traceback. So <code>servediff show</code> answered, with full confidence:</p>
+<pre><code>startup          failed
+startup.error    ValueError: {e}&quot;)        line 36
+</code></pre>
+<p>A file that contains no server at all was reported as a server that died, with an error
+message that is half a Python expression. Put that next to a healthy log in a diff and the
+table reads "this run failed, that one didn't" — the most expensive kind of wrong, because
+it is the answer the reader came for.</p>
+<h2>The tell</h2>
+<p>The value contained <code>{e}</code>.</p>
+<p>That is the whole insight, and it is a property, not a heuristic: <strong>a message a server raised
+cannot contain an unexpanded format field.</strong> If braces with a bare name inside them survive
+into the text, the text was never evaluated — it is source code that was printed, pasted, or
+echoed. <code>{e}</code>, <code>{exc}</code>, <code>{msg}</code>, <code>{kwargs}</code> all say the same thing: nothing happened here yet.</p>
+<p>So 0.4.130 stops at the emission point. When a rule wants to report <code>startup.error</code> and the
+value contains such a field, the value is not emitted at all — and because <code>startup: failed</code>
+is set by the same emission, the state no longer flips either. One guard, both symptoms.</p>
+<pre><code>$ servediff show sglang-48919-source-snippet.txt
+…: no vLLM or SGLang configuration lines recognised
+</code></pre>
+<p>The real failures are untouched: <code>RuntimeError: UVA is not available</code> still reads as a
+failure on line 28 of the log it came from, because a real message has no braces in it.</p>
+<h2>Keeping it fixed</h2>
+<p>A guard at one emission point protects the facts that go through it today. What protects
+tomorrow is a check that runs over the whole corpus — so the same shape is now invariant
+number five of twelve:</p>
+<pre><code>$ python tools/invariants.py --repo .
+ok    no unexpanded field            98 log(s)
+</code></pre>
+<p>Every string-valued fact in every log is scanned for <code>{name}</code>, <code>%s</code>, <code>%d</code>; dict and list
+values are exempt, because those are built by the tool rather than quoted from a line. And
+it has teeth — fed the 0.4.129 JSON for that file, it reports exactly what was wrong:</p>
+<pre><code>[('startup.error', 'ValueError: {e}&quot;)')]
+</code></pre>
+<h2>The part that is still uncomfortable</h2>
+<p>The corpus did not catch this. 98 logs, 302 fact keys, and the file sat in the corpus for
+weeks reporting two facts, both wrong, while every test passed — because the tests assert
+what a log <em>should</em> produce, and nobody had asserted what a file that is <em>not</em> a log should
+produce. What caught it was building the error index page: seventeen startup strings, and
+one of them had a template for a value.</p>
+<p>The file is now <code>tests/fixtures/held-out-2026-11b/sglang-48919-source-snippet.txt</code> — out of
+the corpus, because a corpus of logs cannot hold something whose correct reading is nothing,
+and in the repository, because it is the regression material for the guard. The test that
+reads it asserts no <code>startup</code> and no <code>startup.error</code>, and the second half of the same test
+asserts that a real failure still reads as one.</p>
+</body>
+</html>
