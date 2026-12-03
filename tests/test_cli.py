@@ -2520,6 +2520,87 @@ def test_a_file_that_is_not_a_facts_file_is_an_input_error(tmp_path, capsys):
     assert "drop the second log" in capsys.readouterr().err
 
 
+def test_two_facts_files_compare_without_the_logs(tmp_path, capsys):
+    """A facts file outlives the log it was recorded from, so the comparison a sharded run
+    needs is facts against facts: two machines, two boxes, and neither keeps 40 KB logs.
+
+    `diff a.json b.json` used to answer "that is a facts file, not a server log" and stop, so
+    the only way to compare two archived runs was to keep the logs the tool was asked to
+    replace. The rows have to be the ones the same two logs produce: a facts file is a
+    recording of the run, not a summary of it.
+    """
+    older, newer = tmp_path / "older.log", tmp_path / "newer.log"
+    older.write_text(FAILED_STARTUP, encoding="utf-8")
+    newer.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["diff", str(older), str(newer), "--json"]) == 1
+    from_logs = json.loads(capsys.readouterr().out)
+    facts = []
+    for src, dst in ((older, tmp_path / "older.json"), (newer, tmp_path / "newer.json")):
+        assert servediff.main(["show", str(src), "--json"]) == 0
+        dst.write_text(capsys.readouterr().out, encoding="utf-8")
+        facts.append(dst)
+
+    assert servediff.main(["diff", str(facts[0]), str(facts[1]), "--json"]) == 1
+    out = capsys.readouterr()
+    from_facts = json.loads(out.out)
+    shape = lambda payload: [(r["key"], r["status"], r["baseline"], r["candidate"])
+                             for r in payload["rows"]]
+    assert shape(from_facts) == shape(from_logs)
+    assert "both sides are recorded facts, not logs" in from_facts["notes"][0]
+    assert servediff.main(["diff", str(facts[0]), str(facts[0]), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["differences"] == 0
+
+
+def test_one_facts_file_still_says_which_of_two_forms_it_means(tmp_path, capsys):
+    # The guard for the day the second positional is a facts file: it must point at both
+    # forms -- two recorded files, or one log and --against -- not just the older one.
+    log = tmp_path / "a.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "a.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+
+    assert servediff.main(["diff", str(log), str(facts)]) == 2
+    err = capsys.readouterr().err
+    assert "is a facts file" in err and "not a server log" in err
+    assert "servediff diff <older.json> <newer.json>" in err
+    assert f"--against {facts}" in err
+
+    # A facts file beside an env snapshot is a different mistake: the recommendation that
+    # works for a log (--against) cannot read a snapshot, so the message names both files.
+    env = tmp_path / "env.json"
+    env.write_text('{"schema": "servediff-env/v1", "python": "3.12.9", "packages": {}}')
+    assert servediff.main(["diff", str(facts), str(env)]) == 2
+    err = capsys.readouterr().err
+    assert "is an env snapshot" in err and "nothing here to compare" in err
+    assert "--against" not in err
+
+
+def test_a_facts_file_that_records_nothing_is_an_input_error(tmp_path, capsys):
+    # `{}` is not the document `show --json` writes, so it falls through to the log parser
+    # rather than comparing zero facts against zero facts and calling it a clean pass.
+    log = tmp_path / "a.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    empty = tmp_path / "empty.json"
+    empty.write_text("{}", encoding="utf-8")
+    assert servediff.main(["diff", str(empty), str(empty)]) == 2
+    captured = capsys.readouterr()
+    assert "no vLLM or SGLang configuration lines recognised" in captured.err
+    assert "difference(s)" not in captured.out
+
+
+def test_raw_args_needs_the_logs_it_reads_them_from(tmp_path, capsys):
+    # --raw-args diffs the command line, which a facts file does not record; saying so
+    # beats a table with no raw_arg row that looks like an empty command line.
+    log = tmp_path / "a.log"
+    log.write_text(FALLBACK_STARTUP, encoding="utf-8")
+    assert servediff.main(["show", str(log), "--json"]) == 0
+    facts = tmp_path / "a.json"
+    facts.write_text(capsys.readouterr().out, encoding="utf-8")
+    assert servediff.main(["diff", str(facts), str(facts), "--raw-args"]) == 2
+    assert "does not record them" in capsys.readouterr().err
+
+
 NARROW_A = ("INFO [core.py:122] Initializing a V1 LLM engine (v0.29.0) with config: model='m'\n"
             "Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN']\n"
             "[pip3] numpy==2.4.6\n")

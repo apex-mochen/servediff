@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.134
+
+Two recorded runs compare without their logs.
+
+`diff` took two logs, or one log and a facts file. Two facts files were refused: `servediff diff
+a.json b.json` answered "is a facts file, not a server log" and stopped, so comparing two archived
+runs meant keeping the logs the facts were recorded to replace. On a sharded setup each node can
+record its own startup and nothing has to move 40 KB between machines — but only if the two
+recordings can be put against each other.
+
+Both positionals are now read as facts when both are facts files. The rows are the ones the same
+two logs produce — a test runs the pair both ways and asserts the tables are equal key for key —
+the exit codes are unchanged, and the note says that absence cannot be explained by a file that
+never recorded the line. `--raw-args` exits 2 there, because a facts file does not record the
+command line. One facts file beside a log still points at `--against`; beside an `env` snapshot it
+now says the two describe different things instead of recommending a command that cannot read the
+snapshot.
+
+Also in this release, from the checks since 0.4.133: the README's corpus counts are the ones the
+tool measures (99 logs / 6 962 lines / 240 rules, 229 fired, 11 never — three rules had left the
+never-matched list when the corpus grew), `samples/not-startup-logs/README.md` no longer quotes a
+corpus size that moves, `tools/check_doc_counts.py --repo .` re-checks those quoted counts along
+with the diff lines in the documents, `--against <empty file>` and `--against <directory>` name
+what they were given instead of printing a decoder's line number, and the doc checker compares
+`examples/issue-excerpts` by basename rather than reporting them as missing.
+
 ## 0.4.133
 
 One sentence in `explain` named the wrong process.

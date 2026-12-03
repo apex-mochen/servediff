@@ -1593,6 +1593,24 @@ def _facts_from_json(path: Path) -> dict[str, Fact] | None:
             return None
         print(f"diff: {path}: not JSON: {exc}", file=sys.stderr)
         return None
+    return _facts_from_loaded(loaded, path)
+
+
+def _facts_from_text(text: str, path: Path) -> dict[str, Fact] | None:
+    """The facts table from a facts file already read as text, or say why it cannot.
+
+    `diff a.json b.json` reads both sides before it can tell they are recorded facts, so
+    this is the same validation as `_facts_from_json` without the container handling.
+    """
+    try:
+        loaded = json.loads(text.lstrip("\ufeff"))
+    except ValueError as exc:
+        print(f"diff: {path}: not JSON: {exc}", file=sys.stderr)
+        return None
+    return _facts_from_loaded(loaded, path)
+
+
+def _facts_from_loaded(loaded: object, path: Path) -> dict[str, Fact] | None:
     if not isinstance(loaded, dict) or not loaded:
         print(f"diff: {path}: not a facts file (want the object `servediff show --json` writes)",
               file=sys.stderr)
@@ -3559,6 +3577,10 @@ def _run(argv=None) -> int:
               "servediff show --json <log> > facts.json)", file=sys.stderr)
         return 2
 
+    # A recorded facts file cannot say why a fact was never written down, so the absence
+    # notes are suppressed on any side that is a recording rather than a log.
+    recorded: set[str] = {"baseline"} if args.against is not None else set()
+
     if args.against is not None:
         # The older log does not have to ship: a facts file is a few hundred bytes and
         # diffs against the same extractor, so a CI job can gate on what the server
@@ -3587,12 +3609,40 @@ def _run(argv=None) -> int:
         except InputError as exc:
             print(f"diff: {exc}", file=sys.stderr)
             return 2
-        for path, text in ((args.baseline, text_a), (args.candidate, text_b)):
-            if _looks_like_a_facts_file(text):
-                print(f"diff: {path} is a facts file (`servediff show --json` output), not a "
-                      f"server log; to compare a log with it, use "
-                      f"`servediff diff <log> --against {path}`", file=sys.stderr)
+        facts_sides = [name for name, text in (("baseline", text_a), ("candidate", text_b))
+                       if _looks_like_a_facts_file(text)]
+        if len(facts_sides) == 2:
+            # A facts file outlives the log it was recorded from, so the comparison a
+            # sharded run actually needs is facts against facts: `diff a.json b.json` used
+            # to answer "that is a facts file, not a server log" and stop.
+            fa = _facts_from_text(text_a, args.baseline)
+            fb = _facts_from_text(text_b, args.candidate)
+            if fa is None or fb is None:
                 return 2
+            if args.raw_args:
+                print("diff: --raw-args compares the command lines two logs printed; a facts"
+                      " file does not record them", file=sys.stderr)
+                return 2
+            a = {"facts": fa, "engine": None}
+            b = {"facts": fb, "engine": None}
+            recorded = {"baseline", "candidate"}
+        elif facts_sides:
+            path = args.baseline if facts_sides[0] == "baseline" else args.candidate
+            other_path, other_text = ((args.candidate, text_b) if facts_sides[0] == "baseline"
+                                      else (args.baseline, text_a))
+            if envsnap.is_snapshot(other_text):
+                # An env snapshot lists packages; a facts file lists what a server printed.
+                # Recommending --against here would send the reader to a command that cannot
+                # read the snapshot either.
+                print(f"diff: {other_path} is an env snapshot and {path} is a facts file;"
+                      " they describe different things (packages vs a server run), so there is"
+                      " nothing here to compare", file=sys.stderr)
+                return 2
+            print(f"diff: {path} is a facts file (`servediff show --json` output), not a "
+                  f"server log; to compare two of them, "
+                  f"`servediff diff <older.json> <newer.json>`, and to compare a log with it, "
+                  f"`servediff diff <log> --against {path}`", file=sys.stderr)
+            return 2
         snaps = envsnap.is_snapshot(text_a), envsnap.is_snapshot(text_b)
         if any(snaps):
             if not all(snaps):
@@ -3629,12 +3679,13 @@ def _run(argv=None) -> int:
                       f" {len(rows) - len(key)} in other packages{'' if args.all else ' (--all to list them)'}.")
             return 1 if rows else 0
 
-        a = parse(text_a)
-        b = parse(text_b)
-        for path, parsed in ((args.baseline, a), (args.candidate, b)):
-            if not parsed["facts"]:
-                print(f"{path}: no vLLM or SGLang configuration lines recognised", file=sys.stderr)
-                return 2
+        if not recorded:
+            a = parse(text_a)
+            b = parse(text_b)
+            for path, parsed in ((args.baseline, a), (args.candidate, b)):
+                if not parsed["facts"]:
+                    print(f"{path}: no vLLM or SGLang configuration lines recognised", file=sys.stderr)
+                    return 2
     label_a = _label(args.against) if args.against is not None else _label(args.baseline)
     label_b = _label(args.baseline) if args.against is not None else _label(args.candidate)
     rows = diff(a, b, raw_args=args.raw_args and args.against is None)
@@ -3678,7 +3729,7 @@ def _run(argv=None) -> int:
         # A dropped flag is the one thing a recorded facts file can still report:
         # the frontend's own line was written down, so `--against` is not blind here.
         notes.extend(f"{side}: {note}" for note in config_notes(parsed))
-        if args.against is not None and side == "baseline":
+        if side in recorded:
             continue  # recorded facts cannot say why a fact was never written down
         for key, note in absence_notes(parsed):
             # `--only attention` did not ask about the all-reduce path, and three
@@ -3693,6 +3744,9 @@ def _run(argv=None) -> int:
     if args.against is not None:
         notes.append(f"the baseline is {len(a['facts'])} fact(s) recorded from an earlier log,"
                      " not a log: anything it never recorded cannot be compared, so it shows as <absent>")
+    if recorded == {"baseline", "candidate"}:
+        notes.append("both sides are recorded facts, not logs: a fact one side never recorded"
+                     " shows as <absent>, and nothing here can say why it was never printed")
     if narrowed:
         notes.append(f"only {len(rows)} fact(s) matched --only {', '.join(args.only)}; every other"
                      " fact was not compared, and the exit status covers only these")

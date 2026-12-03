@@ -76,7 +76,10 @@ servediff show serve.log --json > facts.json  # 记下来，之后可以用它�
 servediff diff today.log --against facts.json
 ```
 
-`show` 不需要第二份日志，也不需要 GPU；对比是第二步，等你有了可比的东西之后再做。
+`show` 不需要第二份日志，也不需要 GPU；对比是第二步，等你有了可比的东西之后再做。两份 facts
+文件也能直接比：`servediff diff 旧.json 新.json`。多机分别记下各自的启动、谁都不用保留那两份
+40 KB 日志 —— 就是这个形式让两台机器之间的差异看得见。行、退出码都和两份日志对比一样，只有
+`--raw-args` 会被拒，因为 facts 文件不记命令行。
 
 **故障还在前面** —— 你正要升级，或者必须复现出来 —— `capture` 会跑起 server、把输出同时转存，
 并在启动**之前**拍下环境快照，于是两次运行天然可对比：
@@ -103,7 +106,7 @@ Ctrl-C 会停掉 server、保留日志、退出码 `130`；server 自己结束�
 | 子命令 | 读什么 | 退出码 |
 |---|---|---|
 | `servediff show <log>` | 一份启动日志（`-` 表示读 stdin），输出它打印出来的每条 fact 及其行号；`--json` | `0` 读到了；`2` 路径读不了，或一行都认不出来 |
-| `servediff diff <a> <b>` | 两份启动日志，或两份 `servediff env` 快照；`--json` / `--markdown` / `--all` / `--raw-args` / `--skip-absent` / `--only MATCH`（可重复；按事实名做前缀或子串匹配，忽略 `_` / `-`）/ `--why`（把每条变了的键按 `explain` 的同一张表解释一遍；配 `--markdown` 时成为报告里的一节）；`servediff diff <log> --against facts.json` 用 `show --json` 记下的事实当作基线；把日志换成目录则一次门禁目录里所有 `*.log`（每份一行） | `0` 一致；`1` 至少有一处不同；`2` 用法错误、路径读不了、那个文件不是 facts 基线、某个 `--only` 匹配一条事实都没匹配到、只给一份日志而没有可比的东西，或一份日志配一份快照 |
+| `servediff diff <a> <b>` | 两份启动日志、两份 `servediff env` 快照，或两份 `show --json` 记下的 facts 文件；`--json` / `--markdown` / `--all` / `--raw-args` / `--skip-absent` / `--only MATCH`（可重复；按事实名做前缀或子串匹配，忽略 `_` / `-`）/ `--why`（把每条变了的键按 `explain` 的同一张表解释一遍；配 `--markdown` 时成为报告里的一节）；`servediff diff <log> --against facts.json` 用 `show --json` 记下的事实当作基线；把日志换成目录则一次门禁目录里所有 `*.log`（每份一行） | `0` 一致；`1` 至少有一处不同；`2` 用法错误、路径读不了、那个文件不是 facts 基线、某个 `--only` 匹配一条事实都没匹配到、只给一份日志而没有可比的东西，或一份日志配一份快照 |
 | `servediff series <a> <b> <c> ...` | 三份及以上日志，按你给的顺序排列成列，每条 fact 一行；`--json` / `--markdown` / `--all` / `--raw-args` / `--why`。和 `diff` 一样，server 报过 `ready` 之后的报错（关机时的 traceback）不算配置差异，只在摘要下面报出被排除的条数，`--all` 列出它们但不动计数与退出码；三份日志来自不同版本时先给一句 `note: versions differ: …`（`--json` 的 `notes` 与 `--markdown` 同一句），因为只有某一列才有的行，多半是那个版本开始或不再打印的行，不是两次运行之间改掉的配置 | `0` 各份全同；`1` 有 fact 不同；`2` 少于三份 |
 | `servediff env [--python P] [-o snap.json]` | 该解释器的包、GPU 信息，以及名字以 `VLLM_` / `SGLANG_` / `SGL_` / `CUDA_` / `NCCL_` / `TORCH_` / `PYTORCH_` / `FLASHINFER_` / `TRITON_` 开头的环境变量和 `HF_HUB_OFFLINE` / `TRANSFORMERS_OFFLINE`；看起来像密钥的名字一律写成 `<redacted>` | `0` 已写出；`2` 快照失败，或那个路径写不进去 |
 | `servediff capture [-o run.log] -- <启动命令>` | 跑起 server、把日志同时输出到终端和文件，并在启动**之前**写出 `<out>.env.json`。命令里自带 python 启动器时（`capture -- python -m vllm...`），快照的就是那个解释器；否则用 `--python` 指到 server 所在的环境 | server 自己的退出码；路径写不进去或命令起不来时是 `2` |
