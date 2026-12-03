@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The worker said ready, then the engine waited 959 seconds</title>
+<meta name="description" content="A hung vLLM startup has one voice: the engine&#x27;s watchdog.">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/the-worker-said-ready-then-the-engine-waited.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="The worker said ready, then the engine waited 959 seconds">
+<meta property="og:description" content="A hung vLLM startup has one voice: the engine&#x27;s watchdog.">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/the-worker-said-ready-then-the-engine-waited.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The worker said ready, then the engine waited 959 seconds">
+<meta name="twitter:description" content="A hung vLLM startup has one voice: the engine&#x27;s watchdog.">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>The worker said ready, then the engine waited 959 seconds</h1>
+<p>A hung vLLM startup has one voice: the engine's watchdog.</p>
+<pre><code>(EngineCore pid=260) INFO 08-31 11:34:32 shm_broadcast.py:801] No available shared memory
+broadcast block found in 60 seconds. This typically happens when some processes are hanging
+or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+</code></pre>
+<p>It repeats every minute and says nothing about who is hanging. The guess it invites — "still
+compiling" — is in the sentence, so people go looking for a compile that is slow, and this
+file rules that out. The paste is vLLM issue #54559, 102 lines, TP/EP with PLE offload, a
+startup that never printed ready.</p>
+<h2>Three lines the watchdog never prints</h2>
+<p>The engine's watchdog is written by <code>EngineCore</code>. The offload worker is a different process
+(<code>PleOffloadWorker pid=616</code>), and it reported itself twice, plus once by the TP worker that
+received the registration:</p>
+<pre><code>49  (PleOffloadWorker pid=616) 11:33:31 worker.py:576] Registrations complete (dp_size=1, tp_size=2, layers=[...ple_embedding]).
+50  (PleOffloadWorker pid=616) 11:33:31 worker.py:590] Busy-loop started.
+51  (Worker_TP0_EP0 pid=356)    11:33:31 worker.py:232] Worker ready - 1 PleOffloadLayer(s): [...ple_embedding]
+</code></pre>
+<p><code>servediff show</code> reads those as three facts (<code>ple.registration</code> = <code>dp 1, tp 2</code>, <code>ple.busy_loop</code>
+= <code>started</code>, <code>ple.ready</code> = <code>1 layer(s)</code>), because "the worker came up" and "the engine can
+reach the worker" are two different claims and only one of them was being printed.</p>
+<p>The worker's half of the claim is true: it registered both GPU workers (lines 46 and 48,
+11:33:29 and 11:33:30), finished registrations, and entered its busy loop at 11:33:31.</p>
+<h2>The subtraction that dates the first wait</h2>
+<p>A watchdog line is stamped at the <strong>end</strong> of its wait, not the start. So the first one, at
+11:34:32, began at 11:33:32:</p>
+<pre><code>ready (line 51)        11:33:31
+first wait begins      11:33:32   &lt;- 1 s later
+first wait ends        11:34:32   (line 68)
+last wait ends         11:50:31   (line 102)
+</code></pre>
+<p>That is 1 second, not "some time-consuming work". The engine asked for a broadcast block
+almost immediately after every participant had declared itself ready, and the first block
+request already failed.</p>
+<h2>The file also contains the counter-proof</h2>
+<p>CUDA graph capture finished, successfully, in the middle of the stall:</p>
+<pre><code>86  (Worker_TP0_EP0 pid=356) 11:37:55 Graph capturing finished in 85 secs, took 3.26 GiB
+87  ... Free memory on device (78.46/79.14 GiB) ... Current kv cache memory in use is 9.45 GiB
+90  (EngineCore pid=260) 11:38:30 No available shared memory broadcast block found in 60 seconds.
+</code></pre>
+<p>Capture ended at 11:37:55. The watchdog fired again at 11:38:30 and kept firing to 11:50:31 —
+thirteen more minutes, sixteen waits in total (span 959 s, every gap exactly 60.000 s). So
+"compilation is still running" cannot be the reason: the compile finished, and the engine's
+block requests kept timing out.</p>
+<p>What the file supports is narrower and more useful than a theory: at every point where the
+log could be checked, <em>every</em> process had declared ready or finished its work, and the
+engine's writer still found no block. The reader side never drained one.</p>
+<h2>What this paste cannot say</h2>
+<p>It has no <code>df -h /dev/shm</code>, no py-spy stacks, and it ends at 11:50:31 in the middle of a
+stall. So the honest conclusion is a ranked question, not a diagnosis: is <code>/dev/shm</code> full
+(which a size check answers in one line), or is a reader stuck (which a stack on pid 260,
+356, 408 and 616 answers)? Both checks are cheap, and both were missing from the thread for
+three weeks.</p>
+<p>The 39-line OOM burst above this section (20 MiB requested against 9.19 MiB free, 2.32 s,
+11:33:26.640 → 11:33:28.959) is five seconds before the first wait begins. It is a plausible
+pressure source and not a demonstrated cause: the allocator recovered, all workers came up
+after it, and nothing in the file connects the two events except their order.</p>
+<h2>The rule this produced</h2>
+<p><code>servediff</code> now reads the offload worker's own three lines as facts, so the next paste of
+this shape answers "did the worker come up" without anyone asking for a stack first. The
+capture itself is in the corpus (<code>tests/fixtures/vllm-issue-2026-12/54559-stall-after-oom-burst.log</code>,
+102 lines verbatim), which is what makes the three facts testable rather than asserted.</p>
+<pre><code>servediff show 54559-stall-after-oom-burst.log
+servediff audit --max-shapes 0 54559-stall-after-oom-burst.log   # 0 shapes worth a look
+</code></pre>
+</body>
+</html>
