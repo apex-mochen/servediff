@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half of these pastes stall on a shared-memory broadcast</title>
+<meta name="description" content="I keep a corpus of real server logs pasted into vLLM issues — 70 blocks, taken from about 30 threads between October and December 2026, each one a verbatim paste of a startup, a crash, or the tail of a hang. Nothing synt">
+<link rel="canonical" href="https://apex-mochen.github.io/servediff/half-of-these-pastes-stall-on-a-broadcast.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="servediff notes">
+<meta property="og:title" content="Half of these pastes stall on a shared-memory broadcast">
+<meta property="og:description" content="I keep a corpus of real server logs pasted into vLLM issues — 70 blocks, taken from about 30 threads between October and December 2026, each one a verbatim paste of a startup, a crash, or the tail of a hang. Nothing synt">
+<meta property="og:url" content="https://apex-mochen.github.io/servediff/half-of-these-pastes-stall-on-a-broadcast.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Half of these pastes stall on a shared-memory broadcast">
+<meta name="twitter:description" content="I keep a corpus of real server logs pasted into vLLM issues — 70 blocks, taken from about 30 threads between October and December 2026, each one a verbatim paste of a startup, a crash, or the tail of a hang. Nothing synt">
+<style>
+:root { --fg:#1c1c1e; --muted:#6b6b70; --line:#e4e4e7; --code:#f6f6f7; }
+body { margin:0 auto; max-width:44rem; padding:2.5rem 1.25rem 6rem;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--fg); }
+h1 { font-size:1.9rem; line-height:1.25; margin:0 0 1rem; letter-spacing:-0.01em; }
+h2 { font-size:1.25rem; margin:2.2rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.6rem 0 .4rem; }
+p, li { color:var(--fg); }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px;
+  padding:.85rem 1rem; overflow-x:auto; font-size:.86rem; line-height:1.5; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9em; }
+p code, li code { background:var(--code); padding:.1em .3em; border-radius:3px; }
+a { color:#0b62d0; }
+.note { color:var(--muted); font-size:.9rem; }
+nav { border-bottom:1px solid var(--line); padding-bottom:.75rem; margin-bottom:2rem;
+  font-size:.9rem; }
+nav a { margin-right:1rem; }
+ul.index li { margin:.5rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="./index.html">servediff notes</a><a href="https://github.com/apex-mochen/servediff">source</a><a href="https://pypi.org/project/servediff/">pip install servediff</a></nav>
+<h1>Half of these pastes stall on a shared-memory broadcast</h1>
+<p>I keep a corpus of real server logs pasted into vLLM issues — 70 blocks, taken from about
+30 threads between October and December 2026, each one a verbatim paste of a startup, a
+crash, or the tail of a hang. Nothing synthetic. (The same corpus drives the survey in
+<a href="seventy-real-pastes.html">seventy real pastes</a>, which counts how many <em>lines</em> are still
+unreadable.)</p>
+<p>This page asks a different question: across those 70 blocks, <strong>which settings actually
+show up</strong>, and what do their values look like? Read with servediff 0.4.129, the corpus
+yields 145 distinct facts. A block is a fragment more often than a full log — the median
+block carries 4 facts, the largest 63.</p>
+<h2>The number that repeats</h2>
+<p>36 of the 70 blocks print a shared-memory broadcast stall:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocks that print <code>shm.broadcast_stalls</code></td>
+<td>36 / 70</td>
+</tr>
+<tr>
+<td>distinct stall counts</td>
+<td>1, 2, 3, 4, 5, 8, 15, 16, 49</td>
+</tr>
+<tr>
+<td>distinct accumulated waits, in seconds</td>
+<td>60, 120, 180, 240, 300, 480, 900, 960, 2940</td>
+</tr>
+<tr>
+<td>blocks whose accumulated wait exceeds 60 s</td>
+<td>22 / 70</td>
+</tr>
+<tr>
+<td>largest accumulated wait</td>
+<td>2940 s — 49 waits of 60 s each</td>
+</tr>
+</tbody>
+</table>
+<p>The two facts are a pair on purpose: <code>shm.broadcast_stalls</code> counts how many times the
+warning appears, and <code>shm.broadcast_wait_s</code> sums the seconds. One warning is noise. The
+same warning printed 49 times, 60 seconds apart, is 49 minutes of a startup that is not
+progressing — and the single line that says so looks like every other warning in the log:</p>
+<pre><code>INFO 11-14 03:21:22 [shm_broadcast.py:878] No available shared memory broadcast block
+found in 60 seconds. This typically happens when some processes are hanging or doing
+some time-consuming work (e.g. compilation, weight/kv cache quantization).
+</code></pre>
+<p>That is the whole difficulty. The wording is informational, the trailing sentence offers
+three benign explanations, and nothing in it says <em>how many times</em> it has already been
+printed. The count is the diagnosis: one is a slow compile, 49 is a rendezvous that never
+happened. vllm#67598's paste is the 49.</p>
+<p>That same broadcast is what vllm#54559 died on. That thread carries a diagnostic comment
+on it and still no <code>df -h /dev/shm</code> output — the one measurement that would separate a
+full <code>/dev/shm</code> from a slow rendezvous. Two of the blocks here are that issue's own pastes,
+both at 16 stalls and 960 s.</p>
+<h2>The failure string varies; the shape does not</h2>
+<p>19 of the 70 blocks print a startup failure, in 12 distinct wordings:</p>
+<ul>
+<li><code>AssertionError: fp8 tensor core is not supported</code></li>
+<li><code>EngineDeadError: EngineCore encountered an issue</code></li>
+<li><code>RuntimeError: DeepEP error: timeout</code></li>
+<li><code>RuntimeError: Engine core initialization failed</code></li>
+</ul>
+<p>Four unrelated causes, one shape: a worker dies, the coordinator restates it, and the log
+ends. <code>startup.error</code> keeps the first sentence and drops the wrapper, so two blocks from
+different bugs diff cleanly — and two blocks with the <em>same</em> wrapper but a different inner
+sentence no longer look identical.</p>
+<h2>What it still cannot read</h2>
+<p>19 of the 70 blocks yield <strong>zero</strong> facts. They are not failures of the reader in the
+interesting sense; they are 5-to-42-line fragments — a bare stack trace, a <code>nvidia-smi</code>
+dump, four lines of a hung process. servediff reads settings, and a fragment often
+contains none. Stating that plainly matters more than moving the number: the corpus
+survey's remaining 230 unreadable lines live mostly in blocks like these.</p>
+<h2>What this does not say</h2>
+<p>It does not say shared-memory broadcasts are the most common vLLM failure. The corpus is
+what I chose to collect, from threads I was already reading, and a paste with a
+<code>shm_broadcast</code> warning is easier to notice than one without. It says that when you have
+two of these logs in front of you, the stall count and the accumulated wait are comparable
+numbers — and that until this corpus existed, nobody had counted them.</p>
+</body>
+</html>
