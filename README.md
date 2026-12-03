@@ -375,7 +375,7 @@ weights.filesystem               <absent>                                 EXT4  
 weights.load_s                   <absent>                                 10.49                                    only_candidate
 weights.prefetch                 <absent>                                 disabled (EXT4 is not a network FS)      only_candidate
 
-53 difference(s); 14 fact(s) identical. Absent means the log did not print it, not that it was off.
+54 difference(s); 14 fact(s) identical. Absent means the log did not print it, not that it was off.
 ```
 
 The transcript above was captured before 0.4.106, which adds one warning to this same pair:
@@ -495,14 +495,14 @@ same code path, and says how many it hid instead of quietly recounting them as i
 $ servediff diff vllm-0.28.0.log vllm-0.30.0.log --skip-absent
 warning: baseline server failed to start: RuntimeError: UVA is not available; facts after the failure are absent because startup stopped, not because they were off
 
-note: 50 difference(s) hidden by --skip-absent: one side never printed those lines, so they can only be listed, not compared
+note: 51 difference(s) hidden by --skip-absent: one side never printed those lines, so they can only be listed, not compared
 
 fact                             baseline                                 candidate                                status
 engine.version                   0.28.0                                   0.30.0                                   changed
 parallel.roles                   DP rank 0, PP rank 0, PCP rank 0, TP ... DP rank 0, PP rank 0, PCP rank 0, TP ... changed
 startup                          failed                                   ["ready", "failed (output handler)"]     changed
 
-3 difference(s); 14 fact(s) identical. 50 difference(s) skipped because one side never printed those lines (--skip-absent). Absent means the log did not print it, not that it was off.
+3 difference(s); 14 fact(s) identical. 51 difference(s) skipped because one side never printed those lines (--skip-absent). Absent means the log did not print it, not that it was off.
 ```
 
 The exit code is still 1: the inputs do differ. `--json` reports three counts that
@@ -972,7 +972,7 @@ prove, are in [writeups/audit-noise-real-logs.md](https://github.com/apex-mochen
   — the same table `servediff explain` reads, 45 families plus 43 exact-key entries.
 - One worked example end to end: [writeups/wsl-uva-028-vs-030.md](https://github.com/apex-mochen/servediff/blob/main/writeups/wsl-uva-028-vs-030.md)
   — same flags on a laptop GPU under WSL2, 0.28.0 dies with `RuntimeError: UVA is not
-  available`, 0.30.0 starts; the startup-log diff is 53 differences and 14 identical facts,
+  available`, 0.30.0 starts; the startup-log diff is 54 differences and 14 identical facts,
   and the one line that explains it is the pinned-memory fallback from vllm#56908.
 - When the log says `No available shared memory broadcast block found in 60 seconds`,
   [writeups/vllm-shm-broadcast-60-seconds.md](https://github.com/apex-mochen/servediff/blob/main/writeups/vllm-shm-broadcast-60-seconds.md) gives

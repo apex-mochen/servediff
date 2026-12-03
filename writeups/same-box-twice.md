@@ -70,8 +70,8 @@ Both conventions are additive: they moved no count. At the time this note was wr
 two comparisons documented in the README reported `48 difference(s); 14 fact(s) identical`
 and `30 / 33`, which is how you can tell the presentation changed and the measurement did
 not. The difference totals have risen since — as of 0.4.133 the README's same two comparisons
-report `53 difference(s); 14 fact(s) identical`, and `3 difference(s); 14 fact(s) identical`
-with `50` hidden by `--skip-absent` — because fact rules were added, not because rows were
+report `54 difference(s); 14 fact(s) identical`, and `3 difference(s); 14 fact(s) identical`
+with `51` hidden by `--skip-absent` — because fact rules were added, not because rows were
 invented or dropped. The number of rows both logs printed identically is still `14` in both
 comparisons, which is the part the presentation change was supposed to leave alone.
 

@@ -211,13 +211,13 @@ The distinction that matters most in practice:
 
 ```
 $ servediff diff a028.log a030.log --skip-absent
-3 difference(s); 14 fact(s) identical. 50 difference(s) skipped because one side never printed those lines (--skip-absent). Absent means the log did not print it, not that it was off.
+3 difference(s); 14 fact(s) identical. 51 difference(s) skipped because one side never printed those lines (--skip-absent). Absent means the log did not print it, not that it was off.
 ```
 
 The unfiltered run of the same pair reports:
 
 ```
-53 difference(s); 14 fact(s) identical. Absent means the log did not print it, not that it was off.
+54 difference(s); 14 fact(s) identical. Absent means the log did not print it, not that it was off.
 ```
 
 Fifty of those 53 are one-sided, so a naive diff of 53 rows would overstate the change by a
